@@ -176,7 +176,8 @@ impl HtmlConverter {
         if html.iter().all(|&b| is_php_space(b)) {
             return Ok(Vec::new());
         }
-        let dom = Dom::parse(html);
+        let dom =
+            Dom::parse(html).map_err(|e| Error::exception("RuntimeException", e.to_string()))?;
         let Some(root) = dom.html else {
             return Err(Error::invalid_argument("Invalid HTML was provided"));
         };
