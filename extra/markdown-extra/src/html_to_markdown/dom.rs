@@ -79,9 +79,16 @@ impl Dom {
             let kind = match parsed.kind(child) {
                 HtmlKind::Element { name, attributes } => Kind::Element {
                     name: name.clone(),
+                    // A loaded document's values are UTF-8 (the parser
+                    // decodes its input), so nothing is replaced.
                     attributes: attributes
                         .iter()
-                        .map(|a| (a.name.clone(), a.value().to_owned()))
+                        .map(|a| {
+                            (
+                                a.name.clone(),
+                                String::from_utf8_lossy(a.value()).into_owned(),
+                            )
+                        })
                         .collect(),
                 },
                 HtmlKind::Text(t) | HtmlKind::Cdata(t) => Kind::Text(t.clone()),
