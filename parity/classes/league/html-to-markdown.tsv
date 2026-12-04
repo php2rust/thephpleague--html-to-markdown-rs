@@ -1,0 +1,28 @@
+# league/html-to-markdown at 0b4066eede55c48f38bcee4fb8f0aa85654390fd: upstream file	classes	code lines	status	rust files
+src/Coerce.php	Coerce	24	ported	crates/html-to-markdown/src/lib.rs
+src/Configuration.php	Configuration	46	ported	crates/html-to-markdown/src/lib.rs
+src/ConfigurationAwareInterface.php	ConfigurationAwareInterface	6	pending	
+src/Converter/BlockquoteConverter.php	BlockquoteConverter	25	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/CodeConverter.php	CodeConverter	43	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/CommentConverter.php	CommentConverter	36	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/ConverterInterface.php	ConverterInterface	8	pending	
+src/Converter/DefaultConverter.php	DefaultConverter	29	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/DivConverter.php	DivConverter	24	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/EmphasisConverter.php	EmphasisConverter	48	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/HardBreakConverter.php	HardBreakConverter	34	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/HeaderConverter.php	HeaderConverter	42	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/HorizontalRuleConverter.php	HorizontalRuleConverter	14	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/ImageConverter.php	ImageConverter	20	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/LinkConverter.php	LinkConverter	56	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/ListBlockConverter.php	ListBlockConverter	14	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/ListItemConverter.php	ListItemConverter	46	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/ParagraphConverter.php	ParagraphConverter	73	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/PreformattedConverter.php	PreformattedConverter	31	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/TableConverter.php	TableConverter	83	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/TextConverter.php	TextConverter	30	ported	crates/html-to-markdown/src/lib.rs
+src/Element.php	Element	174	ported	crates/html-to-markdown/src/lib.rs
+src/ElementInterface.php	ElementInterface	23	pending	
+src/Environment.php	Environment	69	ported	crates/html-to-markdown/src/lib.rs
+src/HtmlConverter.php	HtmlConverter	146	ported	crates/html-to-markdown/src/dom.rs crates/html-to-markdown/src/lib.rs
+src/HtmlConverterInterface.php	HtmlConverterInterface	6	pending	
+src/PreConverterInterface.php	PreConverterInterface	6	pending	

@@ -2,7 +2,8 @@
 //! `LinkConverter::isValidEmail()` asks, written from PHP's documentation
 //! (RFC 5321 addresses without comments, folding whitespace or
 //! dotless domains) and checked on the recorded links
-//! (`tests/data/markdown_extra.json`): a dot-atom or quoted local part of
+//! (`tests/data/html_to_markdown.json`, and twigphp--Twig-rs
+//! markdown-extra's): a dot-atom or quoted local part of
 //! at most 64 bytes, `@`, then a domain name of two or more labels or an
 //! address literal (`[IPv4]`, `[IPv6:...]`), at most 320 bytes in all.
 //!
@@ -57,10 +58,10 @@ fn is_quoted(s: &str) -> bool {
 
 fn is_domain(domain: &str) -> bool {
     if let Some(literal) = domain.strip_prefix('[').and_then(|d| d.strip_suffix(']')) {
-        return match literal.strip_prefix("IPv6:") {
-            Some(v6) => v6.parse::<Ipv6Addr>().is_ok(),
-            None => literal.parse::<Ipv4Addr>().is_ok(),
-        };
+        return literal.strip_prefix("IPv6:").map_or_else(
+            || literal.parse::<Ipv4Addr>().is_ok(),
+            |v6| v6.parse::<Ipv6Addr>().is_ok(),
+        );
     }
     let labels: Vec<&str> = domain.split('.').collect();
     domain.len() <= 253

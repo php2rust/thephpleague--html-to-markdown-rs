@@ -1,8 +1,9 @@
 //! Port of league/html-to-markdown 5.1.1 (`League\HTMLToMarkdown`).
 //!
-//! The library `MarkdownExtension::htmlToMarkdown()` uses: `HtmlConverter`,
-//! its `Configuration`, `Element` and the converters of the default
-//! environment, plus `TableConverter`.
+//! `HtmlConverter`, its `Configuration`, `Element` and the converters of
+//! the default environment, plus `TableConverter` (what twig/markdown-extra's
+//! `html_to_markdown` filter uses). Exceptions are php-value's [`Thrown`]
+//! (class and message as PHP throws them).
 //!
 //! PHP converts the DOM tree in place, replacing each node by a text node
 //! that holds its Markdown, children first; a converter reads the node's
@@ -24,9 +25,7 @@ mod email;
 use std::sync::LazyLock;
 
 use php_pcre::{Pcre, PcreError};
-use php_value::{Key, PhpArray, PhpString, Value};
-use twig::Error;
-use twig::runtime::to_php_string;
+use php_value::{Key, PhpArray, PhpString, Thrown, Value, ops};
 
 use self::dom::{Dom, Kind, NodeId, is_php_space};
 
@@ -86,7 +85,7 @@ impl Configuration {
         self.get_option(key, Value::Null).is_truthy()
     }
 
-    fn string(&self, key: &str, default: &str) -> Result<String, Error> {
+    fn string(&self, key: &str, default: &str) -> Result<String, Thrown> {
         coerce_to_string(&self.get_option(key, Value::from(default)))
     }
 }
@@ -97,20 +96,26 @@ impl Configuration {
 ///
 /// An `InvalidArgumentException` for an array or an object without
 /// `__toString()`.
-pub fn coerce_to_string(value: &Value) -> Result<String, Error> {
+pub fn coerce_to_string(value: &Value) -> Result<String, Thrown> {
     let bytes = match value {
         Value::Array(_) | Value::Resource(_) => None,
         Value::Object(o) if !o.is_stringable() => None,
-        other => Some(to_php_string(other)?),
+        other => Some(ops::to_string(other)?),
     };
     bytes
         .map(|s| String::from_utf8_lossy(s.as_bytes()).into_owned())
-        .ok_or_else(|| Error::invalid_argument("Cannot coerce this value to string"))
+        .ok_or_else(|| {
+            Thrown::new(
+                "InvalidArgumentException",
+                "Cannot coerce this value to string",
+                0,
+            )
+        })
 }
 
 /// `(string) $value`, for the options PHP concatenates.
-fn php_string(value: &Value) -> Result<String, Error> {
-    Ok(String::from_utf8_lossy(to_php_string(value)?.as_bytes()).into_owned())
+fn php_string(value: &Value) -> Result<String, Thrown> {
+    Ok(String::from_utf8_lossy(ops::to_string(value)?.as_bytes()).into_owned())
 }
 
 /// The state of the converters that keep it between conversions.
@@ -172,14 +177,18 @@ impl HtmlConverter {
     ///
     /// `InvalidArgumentException`s: a document without an `<html>`
     /// element, an option that cannot be a string.
-    pub fn convert(&mut self, html: &[u8]) -> Result<Vec<u8>, Error> {
+    pub fn convert(&mut self, html: &[u8]) -> Result<Vec<u8>, Thrown> {
         if html.iter().all(|&b| is_php_space(b)) {
             return Ok(Vec::new());
         }
         let dom =
-            Dom::parse(html).map_err(|e| Error::exception("RuntimeException", e.to_string()))?;
+            Dom::parse(html).map_err(|e| Thrown::new("RuntimeException", e.to_string(), 0))?;
         let Some(root) = dom.html else {
-            return Err(Error::invalid_argument("Invalid HTML was provided"));
+            return Err(Thrown::new(
+                "InvalidArgumentException",
+                "Invalid HTML was provided",
+                0,
+            ));
         };
         let mut engine = Engine {
             replaced: vec![None; dom.nodes.len()],
@@ -296,12 +305,14 @@ fn split_lines(s: &str) -> Vec<&str> {
     lines
 }
 
-fn pattern(pattern: &LazyLock<Result<Pcre, PcreError>>) -> Result<&Pcre, Error> {
-    pattern.as_ref().map_err(|e| Error::logic(e.to_string()))
+fn pattern(pattern: &LazyLock<Result<Pcre, PcreError>>) -> Result<&Pcre, Thrown> {
+    pattern
+        .as_ref()
+        .map_err(|e| Thrown::new("LogicException", e.to_string(), 0))
 }
 
-fn match_error(e: &php_pcre::MatchError) -> Error {
-    Error::logic(e.0.clone())
+fn match_error(e: &php_pcre::MatchError) -> Thrown {
+    Thrown::new("LogicException", e.0.clone(), 0)
 }
 
 static WHITESPACE: LazyLock<Result<Pcre, PcreError>> = LazyLock::new(|| Pcre::new(b"~\\s+~u"));
@@ -544,7 +555,7 @@ impl Engine<'_> {
     // HtmlConverter
 
     /// `convertChildren()`.
-    fn convert_children(&mut self, id: NodeId) -> Result<(), Error> {
+    fn convert_children(&mut self, id: NodeId) -> Result<(), Thrown> {
         let tag = self.tag(id).to_owned();
         if tag != "code" && self.is_descendant_of(id, &["pre", "code"]) {
             return Ok(());
@@ -562,7 +573,7 @@ impl Engine<'_> {
     }
 
     /// `convertToMarkdown()`.
-    fn convert_to_markdown(&mut self, id: NodeId) -> Result<String, Error> {
+    fn convert_to_markdown(&mut self, id: NodeId) -> Result<String, Thrown> {
         let tag = self.tag(id).to_owned();
         let remove = coerce_to_string(&self.config.get_option("remove_nodes", Value::Null))?;
         if remove.split(' ').any(|t| t == tag) {
@@ -609,7 +620,7 @@ impl Engine<'_> {
     }
 
     /// `CodeConverter`.
-    fn code(&self, id: NodeId) -> Result<String, Error> {
+    fn code(&self, id: NodeId) -> Result<String, Thrown> {
         let mut language = String::new();
         let classes = self.attribute(id, "class");
         if truthy(&classes) {
@@ -693,7 +704,7 @@ impl Engine<'_> {
     }
 
     /// `EmphasisConverter`.
-    fn emphasis(&self, id: NodeId, tag: &str) -> Result<String, Error> {
+    fn emphasis(&self, id: NodeId, tag: &str) -> Result<String, Thrown> {
         let tag = if matches!(tag, "i" | "em") {
             "em"
         } else {
@@ -832,7 +843,7 @@ impl Engine<'_> {
     }
 
     /// `ListItemConverter`.
-    fn list_item(&mut self, id: NodeId) -> Result<String, Error> {
+    fn list_item(&mut self, id: NodeId) -> Result<String, Thrown> {
         let list_type = self.parent(id).map_or("ul", |p| self.tag(p)).to_owned();
         let level = self.list_item_level(id);
         let value = self.value(id);
@@ -918,7 +929,7 @@ impl Engine<'_> {
     }
 
     /// `TextConverter`.
-    fn text(&self, id: NodeId) -> Result<String, Error> {
+    fn text(&self, id: NodeId) -> Result<String, Thrown> {
         let value = self.value(id);
         let markdown = value.trim_start_matches('\n');
         let markdown = pattern(&WHITESPACE)?
@@ -966,7 +977,7 @@ impl Engine<'_> {
     }
 
     /// `TableConverter::convert()`.
-    fn table(&mut self, id: NodeId, tag: &str) -> Result<String, Error> {
+    fn table(&mut self, id: NodeId, tag: &str) -> Result<String, Thrown> {
         let mut value = self.value(id);
         Ok(match tag {
             "table" => {

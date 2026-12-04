@@ -1,7 +1,6 @@
-//! tests/HtmlConverterTest.php of league/html-to-markdown 5.1.1, the
-//! library behind the `html_to_markdown` filter. A test method that calls
+//! tests/HtmlConverterTest.php of league/html-to-markdown 5.1.1. A test method that calls
 //! `assertHtmlGivesMarkdown()` runs each of its recorded calls, with what
-//! `HtmlConverter::convert()` returned in PHP (`data/markdown_extra.json`,
+//! `HtmlConverter::convert()` returned in PHP (`data/html_to_markdown.json`,
 //! "converter"); the others are ported as they are.
 //! `testInstatiationWithEnvironment` builds an environment without the
 //! default converters, which this port does not offer.
@@ -9,7 +8,7 @@
 //! Upstream: league/html-to-markdown tests/HtmlConverterTest.php
 
 use php_value::Value;
-use twig_markdown_extra::HtmlConverter;
+use php2rust_html_to_markdown::HtmlConverter;
 
 use crate::{array, bytes, data, error_text};
 

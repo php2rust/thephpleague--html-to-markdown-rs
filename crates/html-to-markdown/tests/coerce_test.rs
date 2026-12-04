@@ -1,7 +1,7 @@
 //! tests/CoerceTest.php of league/html-to-markdown 5.1.1. Names and
 //! assertions are PHPUnit's; the test's own object (`__toString()` gives
-//! "some object") is a `Twig\Markup` here, and the `STDOUT` case needs a
-//! stream resource, which this port's values do not open.
+//! "some object") is a php-value `StringableObject` here, and the `STDOUT`
+//! case needs a stream resource, which this port's values do not open.
 //!
 //! Upstream: league/html-to-markdown tests/CoerceTest.php
 
@@ -11,10 +11,9 @@
 )]
 use std::sync::Arc;
 
-use php_value::object::StdClass;
+use php_value::object::{StdClass, StringableObject};
 use php_value::{PhpArray, Value};
-use twig::markup::Markup;
-use twig_markdown_extra::html_to_markdown::coerce_to_string;
+use php2rust_html_to_markdown::coerce_to_string;
 
 use crate::error_text;
 
@@ -27,7 +26,10 @@ fn testToString() {
         (Value::Bool(true), "1"),
         (Value::Bool(false), ""),
         (Value::Null, ""),
-        (Markup::value("some object", "UTF-8"), "some object"),
+        (
+            StringableObject::object("Stringable@anonymous", "some object"),
+            "some object",
+        ),
     ];
     for (val, expected) in cases {
         assert_eq!(expected, coerce_to_string(&val).unwrap());

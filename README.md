@@ -21,6 +21,10 @@ documented scope.
 
 An unofficial Rust port of [league/html-to-markdown](https://github.com/thephpleague/html-to-markdown) 5.1.1. The upstream revision is pinned in `parity/packages.tsv`; each crate's README lists its contract.
 
+| Crate | Package | Ports |
+|---|---|---|
+| [`crates/html-to-markdown/`](crates/html-to-markdown) | php2rust-html-to-markdown | league/html-to-markdown: HtmlConverterTest (199 recorded calls, from PHP 8.4.27, `scripts/record.sh`) and CoerceTest; moved here with its history from twigphp--Twig-rs, which depends on it by git rev |
+
 ## Checks
 
 There is no hosted CI. Run every gate locally, from any directory:

@@ -1,0 +1,45 @@
+# php2rust-html-to-markdown
+
+A port of [league/html-to-markdown](https://github.com/thephpleague/html-to-markdown)
+5.1.1 (`0b4066ee`), HTML to Markdown (library name
+`php2rust_html_to_markdown`). league/html-to-markdown is copyright (c) 2015
+Colin O'Dell, originally by Nick Cernis, MIT
+([LICENSE-UPSTREAM](../../LICENSE-UPSTREAM)). Unofficial, not affiliated
+with or endorsed by The PHP League.
+
+It was written in [twigphp--Twig-rs](https://github.com/php2rust/twigphp--Twig-rs)
+for twig/markdown-extra's `html_to_markdown` filter, and moved here with its
+history; Twig-rs depends on it by git rev.
+
+```rust
+let mut converter = php2rust_html_to_markdown::HtmlConverter::new(&php_value::PhpArray::new());
+let markdown = converter.convert(b"<h1>Title</h1><p>Text</p>")?;
+```
+
+## Backends
+
+| PHP library | Rust | Why |
+|---|---|---|
+| ext-dom's `DOMDocument::loadHTML()` (libxml2) | [php2rust-dom-html](https://github.com/php2rust/compatibility-tools/tree/main/crates/php2rust-dom-html) (php2rust-compatibility-tools; libxml2 2.9.14's HTML parser) | the converters read the tree libxml builds; the Rust HTML parsers (html5ever) build a different one |
+| league/html-to-markdown itself | ported here | the Rust HTML-to-Markdown crates (htmd, html2md, html-to-markdown-rs, h2m) each write their own Markdown dialect; none gives league's output. The converters are ported one by one over an arena DOM, built from the tree `DOMDocument::loadHTML()` makes |
+| `preg_*` | php2rust-regex (php2rust-compatibility-tools) | PCRE's semantics |
+| PHP values and exceptions | php2rust-value (php2rust-compatibility-tools): options are a `PhpArray`, exceptions a `Thrown` with PHP's class and message | shared by every php2rust port, so callers (Twig-rs) pass them through |
+
+## Contract
+
+| Contract | Source | Evidence |
+|---|---|---|
+| `HtmlConverter`: options, `convert()` (sanitizing, every converter, `TableConverter`), its `InvalidArgumentException`s | `src/*.php`, `src/Converter/*.php` | HtmlConverterTest (33 of 34; 199 of 199 recorded calls equal), CoerceTest (2) |
+
+The PHP oracle (`scripts/record.sh`, `oracle/recorders/html_to_markdown.php`)
+records every `assertHtmlGivesMarkdown()` call of HtmlConverterTest into
+`tests/data/html_to_markdown.json`; Twig-rs's markdown-extra records the
+filter's 91 vectors on top of it.
+
+## Known differences from PHP
+
+| Area | PHP | This port | Why |
+|---|---|---|---|
+| A `<meta>` charset libxml decodes with iconv | `loadHTML()` decodes the rest of the document with it | a `RuntimeException` when non-ASCII bytes follow (UTF-8 and ISO-8859-1 are decoded) | php2rust-dom-html refuses what it cannot decode as libxml does |
+| E-mail links | `filter_var($href, FILTER_VALIDATE_EMAIL)` | an RFC 5321 check written from PHP's documentation (`src/email.rs`) | PHP's regular expression is not ported; addresses outside the recorded links may be judged differently |
+| `HtmlConverter` environment | `new HtmlConverter(new Environment([...]))`, custom converters | the default converters, plus `TableConverter` | HtmlConverterTest::testInstatiationWithEnvironment, EnvironmentTest and the `bin/` command tests are `n/a` |
