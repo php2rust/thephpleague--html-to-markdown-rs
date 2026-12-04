@@ -1,0 +1,2700 @@
+{
+    "converter": [
+        {
+            "test": "testEmptyInput",
+            "html": "",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "",
+            "output": ""
+        },
+        {
+            "test": "testEmptyInput",
+            "html": "ICAgICA=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "",
+            "output": ""
+        },
+        {
+            "test": "testPlainText",
+            "html": "dGVzdA==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "dGVzdA==",
+            "output": "dGVzdA=="
+        },
+        {
+            "test": "testPlainText",
+            "html": "PHA+dGVzdDwvcD4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "dGVzdA==",
+            "output": "dGVzdA=="
+        },
+        {
+            "test": "testPlainText",
+            "html": "PHA+KnRlc3QqPC9wPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "XCp0ZXN0XCo=",
+            "output": "XCp0ZXN0XCo="
+        },
+        {
+            "test": "testPlainText",
+            "html": "PHA+X3Rlc3RfPC9wPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "XF90ZXN0XF8=",
+            "output": "XF90ZXN0XF8="
+        },
+        {
+            "test": "testPlainText",
+            "html": "PHA+XCp0ZXN0XCo8L3A+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "XFxcKnRlc3RcXFwq",
+            "output": "XFxcKnRlc3RcXFwq"
+        },
+        {
+            "test": "testPlainText",
+            "html": "PHA+dGVzdFt0ZXN0XTwvcD4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "dGVzdFxbdGVzdFxd",
+            "output": "dGVzdFxbdGVzdFxd"
+        },
+        {
+            "test": "testPlainText",
+            "html": "PGRpdj5fdGVzdF88L2Rpdj4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PGRpdj5fdGVzdF88L2Rpdj4=",
+            "output": "PGRpdj5fdGVzdF88L2Rpdj4="
+        },
+        {
+            "test": "testPlainText",
+            "html": "PGRpdj4qdGVzdCo8L2Rpdj4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PGRpdj4qdGVzdCo8L2Rpdj4=",
+            "output": "PGRpdj4qdGVzdCo8L2Rpdj4="
+        },
+        {
+            "test": "testPlainText",
+            "html": "PHA+XCBgICogXyB7IH0gWyBdICggKSAmZ3Q7ID4gIyArIC0gLiAhPC9wPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "XFwgYCBcKiBcXyB7IH0gXFsgXF0gKCApICZndDsgJmd0OyAjICsgLSAuICE=",
+            "output": "XFwgYCBcKiBcXyB7IH0gXFsgXF0gKCApICZndDsgJmd0OyAjICsgLSAuICE="
+        },
+        {
+            "test": "testLineBreaks",
+            "html": "dGVzdAphbm90aGVyIGxpbmU=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "dGVzdCBhbm90aGVyIGxpbmU=",
+            "output": "dGVzdCBhbm90aGVyIGxpbmU="
+        },
+        {
+            "test": "testLineBreaks",
+            "html": "PHA+dGVzdAphbm90aGVyIGxpbmU8L3A+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "dGVzdCBhbm90aGVyIGxpbmU=",
+            "output": "dGVzdCBhbm90aGVyIGxpbmU="
+        },
+        {
+            "test": "testLineBreaks",
+            "html": "PHA+dGVzdDxicj4KYW5vdGhlciBsaW5lPC9wPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "dGVzdCAgCmFub3RoZXIgbGluZQ==",
+            "output": "dGVzdCAgCmFub3RoZXIgbGluZQ=="
+        },
+        {
+            "test": "testLineBreaks",
+            "html": "PHA+dGVzdDxicj4KIGFub3RoZXIgbGluZTwvcD4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "dGVzdCAgCiBhbm90aGVyIGxpbmU=",
+            "output": "dGVzdCAgCiBhbm90aGVyIGxpbmU="
+        },
+        {
+            "test": "testLineBreaks",
+            "html": "PHA+dGVzdDxicj4KPGVtPmFub3RoZXI8L2VtPiBsaW5lPC9wPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "dGVzdCAgCiphbm90aGVyKiBsaW5l",
+            "output": "dGVzdCAgCiphbm90aGVyKiBsaW5l"
+        },
+        {
+            "test": "testLineBreaks",
+            "html": "PHA+dGVzdDxicj5hbm90aGVyIGxpbmU8L3A+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "dGVzdCAgCmFub3RoZXIgbGluZQ==",
+            "output": "dGVzdCAgCmFub3RoZXIgbGluZQ=="
+        },
+        {
+            "test": "testLineBreaks",
+            "html": "PHA+dGVzdDxici8+YW5vdGhlciBsaW5lPC9wPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "dGVzdCAgCmFub3RoZXIgbGluZQ==",
+            "output": "dGVzdCAgCmFub3RoZXIgbGluZQ=="
+        },
+        {
+            "test": "testLineBreaks",
+            "html": "PHA+dGVzdDxiciAvPmFub3RoZXIgbGluZTwvcD4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "dGVzdCAgCmFub3RoZXIgbGluZQ==",
+            "output": "dGVzdCAgCmFub3RoZXIgbGluZQ=="
+        },
+        {
+            "test": "testLineBreaks",
+            "html": "PHA+dGVzdDxiciAgLz5hbm90aGVyIGxpbmU8L3A+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "dGVzdCAgCmFub3RoZXIgbGluZQ==",
+            "output": "dGVzdCAgCmFub3RoZXIgbGluZQ=="
+        },
+        {
+            "test": "testLineBreaks",
+            "html": "PHA+dGVzdDxicj5hbm90aGVyIGxpbmU8L3A+",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "aGFyZF9icmVhaw=="
+                        ],
+                        [
+                            "b",
+                            true
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "dGVzdAphbm90aGVyIGxpbmU=",
+            "output": "dGVzdAphbm90aGVyIGxpbmU="
+        },
+        {
+            "test": "testLineBreaks",
+            "html": "PHA+dGVzdDxici8+YW5vdGhlciBsaW5lPC9wPg==",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "aGFyZF9icmVhaw=="
+                        ],
+                        [
+                            "b",
+                            true
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "dGVzdAphbm90aGVyIGxpbmU=",
+            "output": "dGVzdAphbm90aGVyIGxpbmU="
+        },
+        {
+            "test": "testLineBreaks",
+            "html": "PHA+dGVzdDxiciAvPmFub3RoZXIgbGluZTwvcD4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "aGFyZF9icmVhaw=="
+                        ],
+                        [
+                            "b",
+                            true
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "dGVzdAphbm90aGVyIGxpbmU=",
+            "output": "dGVzdAphbm90aGVyIGxpbmU="
+        },
+        {
+            "test": "testLineBreaks",
+            "html": "PHA+dGVzdDxiciAgLz5hbm90aGVyIGxpbmU8L3A+",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "aGFyZF9icmVhaw=="
+                        ],
+                        [
+                            "b",
+                            true
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "dGVzdAphbm90aGVyIGxpbmU=",
+            "output": "dGVzdAphbm90aGVyIGxpbmU="
+        },
+        {
+            "test": "testLineBreaks",
+            "html": "PHA+Zm9vPC9wPjx0YWJsZT48dHI+PHRkPmJhcjwvdGQ+PC90cj48L3RhYmxlPjxwPmJhejwvcD4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "Zm9vCgo8dGFibGU+PHRyPjx0ZD5iYXI8L3RkPjwvdHI+PC90YWJsZT4KCmJheg==",
+            "output": "Zm9vCgo8dGFibGU+PHRyPjx0ZD5iYXI8L3RkPjwvdHI+PC90YWJsZT4KCmJheg=="
+        },
+        {
+            "test": "testHeaders",
+            "html": "PGgxPlRlc3Q8L2gxPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "VGVzdAo9PT09",
+            "output": "VGVzdAo9PT09"
+        },
+        {
+            "test": "testHeaders",
+            "html": "PGgyPlRlc3Q8L2gyPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "VGVzdAotLS0t",
+            "output": "VGVzdAotLS0t"
+        },
+        {
+            "test": "testHeaders",
+            "html": "PGJsb2NrcXVvdGU+PGgxPlRlc3Q8L2gxPjwvYmxvY2txdW90ZT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PiAjIFRlc3Q=",
+            "output": "PiAjIFRlc3Q="
+        },
+        {
+            "test": "testHeaders",
+            "html": "PGJsb2NrcXVvdGU+PGgyPlRlc3Q8L2gyPjwvYmxvY2txdW90ZT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PiAjIyBUZXN0",
+            "output": "PiAjIyBUZXN0"
+        },
+        {
+            "test": "testHeaders",
+            "html": "PGgzPlRlc3Q8L2gzPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "IyMjIFRlc3Q=",
+            "output": "IyMjIFRlc3Q="
+        },
+        {
+            "test": "testHeaders",
+            "html": "PGg0PlRlc3Q8L2g0Pg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "IyMjIyBUZXN0",
+            "output": "IyMjIyBUZXN0"
+        },
+        {
+            "test": "testHeaders",
+            "html": "PGg1PlRlc3Q8L2g1Pg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "IyMjIyMgVGVzdA==",
+            "output": "IyMjIyMgVGVzdA=="
+        },
+        {
+            "test": "testHeaders",
+            "html": "PGg2PlRlc3Q8L2g2Pg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "IyMjIyMjIFRlc3Q=",
+            "output": "IyMjIyMjIFRlc3Q="
+        },
+        {
+            "test": "testHeaders",
+            "html": "PGgxPjwvaDE+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "",
+            "output": ""
+        },
+        {
+            "test": "testHeaders",
+            "html": "PGgyPjwvaDI+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "",
+            "output": ""
+        },
+        {
+            "test": "testHeaders",
+            "html": "PGgzPjwvaDM+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "",
+            "output": ""
+        },
+        {
+            "test": "testHeaders",
+            "html": "PGgxPiMgVGVzdDwvaDE+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "XCMgVGVzdAo9PT09PT09",
+            "output": "XCMgVGVzdAo9PT09PT09"
+        },
+        {
+            "test": "testHeaders",
+            "html": "PGgxPiMgVGVzdCAjPC9oMT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "XCMgVGVzdCAjCj09PT09PT09PQ==",
+            "output": "XCMgVGVzdCAjCj09PT09PT09PQ=="
+        },
+        {
+            "test": "testHeaders",
+            "html": "PGgzPk1pc21hdGNoZWQgVGFnczwvaDQ+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "IyMjIE1pc21hdGNoZWQgVGFncw==",
+            "output": "IyMjIE1pc21hdGNoZWQgVGFncw=="
+        },
+        {
+            "test": "testSpans",
+            "html": "PGVtPlRlc3Q8L2VtPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KlRlc3Qq",
+            "output": "KlRlc3Qq"
+        },
+        {
+            "test": "testSpans",
+            "html": "PGk+VGVzdDwvaT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KlRlc3Qq",
+            "output": "KlRlc3Qq"
+        },
+        {
+            "test": "testSpans",
+            "html": "PHN0cm9uZz5UZXN0PC9zdHJvbmc+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KipUZXN0Kio=",
+            "output": "KipUZXN0Kio="
+        },
+        {
+            "test": "testSpans",
+            "html": "PGI+VGVzdDwvYj4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KipUZXN0Kio=",
+            "output": "KipUZXN0Kio="
+        },
+        {
+            "test": "testSpans",
+            "html": "PGVtPlRlc3Q8L2VtPg==",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "aXRhbGljX3N0eWxl"
+                        ],
+                        [
+                            "s",
+                            "Kg=="
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "KlRlc3Qq",
+            "output": "KlRlc3Qq"
+        },
+        {
+            "test": "testSpans",
+            "html": "PGVtPkl0YWxpYzwvZW0+IGFuZCBhIDxzdHJvbmc+Ym9sZDwvc3Ryb25nPg==",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "aXRhbGljX3N0eWxl"
+                        ],
+                        [
+                            "s",
+                            "Kg=="
+                        ]
+                    ],
+                    [
+                        [
+                            "s",
+                            "Ym9sZF9zdHlsZQ=="
+                        ],
+                        [
+                            "s",
+                            "X18="
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "Kkl0YWxpYyogYW5kIGEgX19ib2xkX18=",
+            "output": "Kkl0YWxpYyogYW5kIGEgX19ib2xkX18="
+        },
+        {
+            "test": "testSpans",
+            "html": "PGk+VGVzdDwvaT4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "aXRhbGljX3N0eWxl"
+                        ],
+                        [
+                            "s",
+                            "Xw=="
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "X1Rlc3Rf",
+            "output": "X1Rlc3Rf"
+        },
+        {
+            "test": "testSpans",
+            "html": "PHN0cm9uZz5UZXN0PC9zdHJvbmc+",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "Ym9sZF9zdHlsZQ=="
+                        ],
+                        [
+                            "s",
+                            "X18="
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "X19UZXN0X18=",
+            "output": "X19UZXN0X18="
+        },
+        {
+            "test": "testSpans",
+            "html": "PGI+VGVzdDwvYj4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "Ym9sZF9zdHlsZQ=="
+                        ],
+                        [
+                            "s",
+                            "X18="
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "X19UZXN0X18=",
+            "output": "X19UZXN0X18="
+        },
+        {
+            "test": "testSpans",
+            "html": "PHNwYW4+VGVzdDwvc3Bhbj4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PHNwYW4+VGVzdDwvc3Bhbj4=",
+            "output": "PHNwYW4+VGVzdDwvc3Bhbj4="
+        },
+        {
+            "test": "testSpans",
+            "html": "PGI+Qm9sZDwvYj4gPGk+SXRhbGljPC9pPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KipCb2xkKiogKkl0YWxpYyo=",
+            "output": "KipCb2xkKiogKkl0YWxpYyo="
+        },
+        {
+            "test": "testSpans",
+            "html": "PGI+Qm9sZDwvYj48aT5JdGFsaWM8L2k+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KipCb2xkKioqSXRhbGljKg==",
+            "output": "KipCb2xkKioqSXRhbGljKg=="
+        },
+        {
+            "test": "testSpans",
+            "html": "PGVtPlRoaXMgaXMgPHN0cm9uZz5hIHRlc3Q8L3N0cm9uZz48L2VtPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KlRoaXMgaXMgKiphIHRlc3QqKio=",
+            "output": "KlRoaXMgaXMgKiphIHRlc3QqKio="
+        },
+        {
+            "test": "testSpans",
+            "html": "PGVtPlRoaXMgaXMgPC9lbT48c3Ryb25nPmEgPC9zdHJvbmc+dGVzdA==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KlRoaXMgaXMqICoqYSoqIHRlc3Q=",
+            "output": "KlRoaXMgaXMqICoqYSoqIHRlc3Q="
+        },
+        {
+            "test": "testSpans",
+            "html": "RW1waGFzaXMgd2l0aCBubzxlbT4gPC9lbT50ZXh0PHN0cm9uZz4gcHJlc2VydmVzPC9zdHJvbmc+IHNwYWNlcy4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "RW1waGFzaXMgd2l0aCBubyB0ZXh0ICoqcHJlc2VydmVzKiogc3BhY2VzLg==",
+            "output": "RW1waGFzaXMgd2l0aCBubyB0ZXh0ICoqcHJlc2VydmVzKiogc3BhY2VzLg=="
+        },
+        {
+            "test": "testSpans",
+            "html": "RW1waGFzaXMgZGlzY2FyZHM8ZW0+IAo8L2VtPmxpbmUgYnJlYWtz",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "RW1waGFzaXMgZGlzY2FyZHMgbGluZSBicmVha3M=",
+            "output": "RW1waGFzaXMgZGlzY2FyZHMgbGluZSBicmVha3M="
+        },
+        {
+            "test": "testSpans",
+            "html": "RW1waGFzaXMgcHJlc2VydmVzPGVtPjxici8+PC9lbT5IVE1MIGJyZWFrcw==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "RW1waGFzaXMgcHJlc2VydmVzICAKSFRNTCBicmVha3M=",
+            "output": "RW1waGFzaXMgcHJlc2VydmVzICAKSFRNTCBicmVha3M="
+        },
+        {
+            "test": "testConsecutiveSpans",
+            "html": "PGVtPkZvbzwvZW0+PGVtPkJhcjwvZW0+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KkZvb0Jhcio=",
+            "output": "KkZvb0Jhcio="
+        },
+        {
+            "test": "testConsecutiveSpans",
+            "html": "PGk+Rm9vPC9pPjxpPkJhcjwvaT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KkZvb0Jhcio=",
+            "output": "KkZvb0Jhcio="
+        },
+        {
+            "test": "testConsecutiveSpans",
+            "html": "PGVtPkZvbzwvZW0+PGk+QmFyPC9pPjxlbT5Gb288L2VtPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KkZvb0JhckZvbyo=",
+            "output": "KkZvb0JhckZvbyo="
+        },
+        {
+            "test": "testConsecutiveSpans",
+            "html": "PHN0cm9uZz5Gb288L3N0cm9uZz48c3Ryb25nPkJhcjwvc3Ryb25nPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KipGb29CYXIqKg==",
+            "output": "KipGb29CYXIqKg=="
+        },
+        {
+            "test": "testConsecutiveSpans",
+            "html": "PGI+Rm9vPC9iPjxiPkJhcjwvYj4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KipGb29CYXIqKg==",
+            "output": "KipGb29CYXIqKg=="
+        },
+        {
+            "test": "testConsecutiveSpans",
+            "html": "PHN0cm9uZz5Gb288L3N0cm9uZz48Yj5CYXI8L2I+PHN0cm9uZz5Gb288L3N0cm9uZz4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KipGb29CYXJGb28qKg==",
+            "output": "KipGb29CYXJGb28qKg=="
+        },
+        {
+            "test": "testConsecutiveSpans",
+            "html": "PGVtPkZvbzwvZW0+IDxlbT5CYXI8L2VtPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KkZvbyogKkJhcio=",
+            "output": "KkZvbyogKkJhcio="
+        },
+        {
+            "test": "testConsecutiveSpans",
+            "html": "PHN0cm9uZz5Gb288L3N0cm9uZz4gPHN0cm9uZz5CYXI8L3N0cm9uZz4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KipGb28qKiAqKkJhcioq",
+            "output": "KipGb28qKiAqKkJhcioq"
+        },
+        {
+            "test": "testConsecutiveSpans",
+            "html": "PHN0cm9uZz5Gb288L3N0cm9uZz48Yj5CYXI8L2I+PGVtPkZvbzwvZW0+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KipGb29CYXIqKipGb28q",
+            "output": "KipGb29CYXIqKipGb28q"
+        },
+        {
+            "test": "testNesting",
+            "html": "PHNwYW4+PHNwYW4+VGVzdDwvc3Bhbj48L3NwYW4+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PHNwYW4+PHNwYW4+VGVzdDwvc3Bhbj48L3NwYW4+",
+            "output": "PHNwYW4+PHNwYW4+VGVzdDwvc3Bhbj48L3NwYW4+"
+        },
+        {
+            "test": "testScript",
+            "html": "PHNjcmlwdD5hbGVydCgndGVzdCcpOzwvc2NyaXB0Pg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PHNjcmlwdD5hbGVydCgndGVzdCcpOzwvc2NyaXB0Pg==",
+            "output": "PHNjcmlwdD5hbGVydCgndGVzdCcpOzwvc2NyaXB0Pg=="
+        },
+        {
+            "test": "testImage",
+            "html": "PGltZyBzcmM9Ii9wYXRoL2ltZy5qcGciIGFsdD0iYWx0IHRleHQiIHRpdGxlPSJUaXRsZSIgLz4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "IVthbHQgdGV4dF0oL3BhdGgvaW1nLmpwZyAiVGl0bGUiKQ==",
+            "output": "IVthbHQgdGV4dF0oL3BhdGgvaW1nLmpwZyAiVGl0bGUiKQ=="
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iaHR0cDovL21vZGVybm5lcmQubmV0Ij5odHRwOi8vbW9kZXJubmVyZC5uZXQ8L2E+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PGh0dHA6Ly9tb2Rlcm5uZXJkLm5ldD4=",
+            "output": "PGh0dHA6Ly9tb2Rlcm5uZXJkLm5ldD4="
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iaHR0cDovL21vZGVybm5lcmQubmV0IiB0aXRsZT0iVGl0bGUiPk1vZGVybiBOZXJkPC9hPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "W01vZGVybiBOZXJkXShodHRwOi8vbW9kZXJubmVyZC5uZXQgIlRpdGxlIik=",
+            "output": "W01vZGVybiBOZXJkXShodHRwOi8vbW9kZXJubmVyZC5uZXQgIlRpdGxlIik="
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iaHR0cDovL21vZGVybm5lcmQubmV0IiB0aXRsZT0iVGl0bGUiPk1vZGVybiBOZXJkPC9hPiA8YSBocmVmPSJodHRwOi8vbW9kZXJubmVyZC5uZXQiIHRpdGxlPSJUaXRsZSI+TW9kZXJuIE5lcmQ8L2E+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "W01vZGVybiBOZXJkXShodHRwOi8vbW9kZXJubmVyZC5uZXQgIlRpdGxlIikgW01vZGVybiBOZXJkXShodHRwOi8vbW9kZXJubmVyZC5uZXQgIlRpdGxlIik=",
+            "output": "W01vZGVybiBOZXJkXShodHRwOi8vbW9kZXJubmVyZC5uZXQgIlRpdGxlIikgW01vZGVybiBOZXJkXShodHRwOi8vbW9kZXJubmVyZC5uZXQgIlRpdGxlIik="
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iaHR0cDovL21vZGVybm5lcmQubmV0Ij48aDM+TW9kZXJuIE5lcmQ8L2gzPjwvYT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "WyMjIyBNb2Rlcm4gTmVyZF0oaHR0cDovL21vZGVybm5lcmQubmV0KQ==",
+            "output": "WyMjIyBNb2Rlcm4gTmVyZF0oaHR0cDovL21vZGVybm5lcmQubmV0KQ=="
+        },
+        {
+            "test": "testAnchor",
+            "html": "VGhlIDxhIGhyZWY9Imh0dHA6Ly9tb2Rlcm5uZXJkLm5ldCI+TW9kZXJuIE5lcmQgPC9hPihNTik=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "VGhlIFtNb2Rlcm4gTmVyZCBdKGh0dHA6Ly9tb2Rlcm5uZXJkLm5ldCkoTU4p",
+            "output": "VGhlIFtNb2Rlcm4gTmVyZCBdKGh0dHA6Ly9tb2Rlcm5uZXJkLm5ldCkoTU4p"
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iaHR0cDovL21vZGVybm5lcmQubmV0LyIgdGl0bGU9IlRpdGxlIj48aW1nIHNyYz0iL3BhdGgvaW1nLmpwZyIgYWx0PSJhbHQgdGV4dCIgdGl0bGU9IlRpdGxlIi8+PC9hPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "WyFbYWx0IHRleHRdKC9wYXRoL2ltZy5qcGcgIlRpdGxlIildKGh0dHA6Ly9tb2Rlcm5uZXJkLm5ldC8gIlRpdGxlIik=",
+            "output": "WyFbYWx0IHRleHRdKC9wYXRoL2ltZy5qcGcgIlRpdGxlIildKGh0dHA6Ly9tb2Rlcm5uZXJkLm5ldC8gIlRpdGxlIik="
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iaHR0cDovL21vZGVybm5lcmQubmV0LyIgdGl0bGU9IlRpdGxlIj48aW1nIHNyYz0iL3BhdGgvaW1nLmpwZyIgYWx0PSJhbHQgdGV4dCIgdGl0bGU9IlRpdGxlIi8+IFRlc3Q8L2E+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "WyFbYWx0IHRleHRdKC9wYXRoL2ltZy5qcGcgIlRpdGxlIikgVGVzdF0oaHR0cDovL21vZGVybm5lcmQubmV0LyAiVGl0bGUiKQ==",
+            "output": "WyFbYWx0IHRleHRdKC9wYXRoL2ltZy5qcGcgIlRpdGxlIikgVGVzdF0oaHR0cDovL21vZGVybm5lcmQubmV0LyAiVGl0bGUiKQ=="
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGE+VGVzdDwvYT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PGE+VGVzdDwvYT4=",
+            "output": "PGE+VGVzdDwvYT4="
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iIj5UZXN0PC9hPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PGEgaHJlZj0iIj5UZXN0PC9hPg==",
+            "output": "PGEgaHJlZj0iIj5UZXN0PC9hPg=="
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iI25lcmQiIHRpdGxlPSJUaXRsZSI+VGVzdDwvYT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "W1Rlc3RdKCNuZXJkICJUaXRsZSIp",
+            "output": "W1Rlc3RdKCNuZXJkICJUaXRsZSIp"
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iI25lcmQiPlRlc3Q8L2E+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "W1Rlc3RdKCNuZXJkKQ==",
+            "output": "W1Rlc3RdKCNuZXJkKQ=="
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGE+VGVzdDwvYT4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "c3RyaXBfcGxhY2Vob2xkZXJfbGlua3M="
+                        ],
+                        [
+                            "b",
+                            true
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "VGVzdA==",
+            "output": "VGVzdA=="
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iIj5UZXN0PC9hPg==",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "c3RyaXBfcGxhY2Vob2xkZXJfbGlua3M="
+                        ],
+                        [
+                            "b",
+                            true
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "VGVzdA==",
+            "output": "VGVzdA=="
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iI25lcmQiIHRpdGxlPSJUaXRsZSI+VGVzdDwvYT4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "c3RyaXBfcGxhY2Vob2xkZXJfbGlua3M="
+                        ],
+                        [
+                            "b",
+                            true
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "W1Rlc3RdKCNuZXJkICJUaXRsZSIp",
+            "output": "W1Rlc3RdKCNuZXJkICJUaXRsZSIp"
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iI25lcmQiPlRlc3Q8L2E+",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "c3RyaXBfcGxhY2Vob2xkZXJfbGlua3M="
+                        ],
+                        [
+                            "b",
+                            true
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "W1Rlc3RdKCNuZXJkKQ==",
+            "output": "W1Rlc3RdKCNuZXJkKQ=="
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0idGVzdCI+dGVzdDwvYT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "W3Rlc3RdKHRlc3Qp",
+            "output": "W3Rlc3RdKHRlc3Qp"
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iZ29vZ2xlLmNvbSI+Z29vZ2xlLmNvbTwvYT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "W2dvb2dsZS5jb21dKGdvb2dsZS5jb20p",
+            "output": "W2dvb2dsZS5jb21dKGdvb2dsZS5jb20p"
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iaHR0cHM6Ly93d3cuZ29vZ2xlLmNvbSI+aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbTwvYT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PGh0dHBzOi8vd3d3Lmdvb2dsZS5jb20+",
+            "output": "PGh0dHBzOi8vd3d3Lmdvb2dsZS5jb20+"
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iZnRwOi8vZmlsZXMuZXhhbXBsZS5jb20iPmZ0cDovL2ZpbGVzLmV4YW1wbGUuY29tPC9hPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PGZ0cDovL2ZpbGVzLmV4YW1wbGUuY29tPg==",
+            "output": "PGZ0cDovL2ZpbGVzLmV4YW1wbGUuY29tPg=="
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0ibWFpbHRvOnRlc3RAZXhhbXBsZS5jb20iPnRlc3RAZXhhbXBsZS5jb208L2E+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PHRlc3RAZXhhbXBsZS5jb20+",
+            "output": "PHRlc3RAZXhhbXBsZS5jb20+"
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0ibWFpbHRvOnRlc3QrZm9vQGV4YW1wbGUuYmFyLWJhei5jb20iPnRlc3QrZm9vQGV4YW1wbGUuYmFyLWJhei5jb208L2E+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PHRlc3QrZm9vQGV4YW1wbGUuYmFyLWJhei5jb20+",
+            "output": "PHRlc3QrZm9vQGV4YW1wbGUuYmFyLWJhei5jb20+"
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iaHR0cHM6Ly93d3cuZ29vZ2xlLmNvbSI+aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbTwvYT4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "dXNlX2F1dG9saW5rcw=="
+                        ],
+                        [
+                            "b",
+                            false
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "W2h0dHBzOi8vd3d3Lmdvb2dsZS5jb21dKGh0dHBzOi8vd3d3Lmdvb2dsZS5jb20p",
+            "output": "W2h0dHBzOi8vd3d3Lmdvb2dsZS5jb21dKGh0dHBzOi8vd3d3Lmdvb2dsZS5jb20p"
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iaHR0cHM6Ly93d3cuZ29vZ2xlLmNvbSI+R29vZ2xlPC9hPg==",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "dXNlX2F1dG9saW5rcw=="
+                        ],
+                        [
+                            "b",
+                            false
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "W0dvb2dsZV0oaHR0cHM6Ly93d3cuZ29vZ2xlLmNvbSk=",
+            "output": "W0dvb2dsZV0oaHR0cHM6Ly93d3cuZ29vZ2xlLmNvbSk="
+        },
+        {
+            "test": "testAnchor",
+            "html": "PGEgaHJlZj0iZ29vZ2xlLmNvbSI+Z29vZ2xlLmNvbTwvYT4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "dXNlX2F1dG9saW5rcw=="
+                        ],
+                        [
+                            "b",
+                            false
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "W2dvb2dsZS5jb21dKGdvb2dsZS5jb20p",
+            "output": "W2dvb2dsZS5jb21dKGdvb2dsZS5jb20p"
+        },
+        {
+            "test": "testHorizontalRule",
+            "html": "PGhyPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "LS0t",
+            "output": "LS0t"
+        },
+        {
+            "test": "testHorizontalRule",
+            "html": "PGhyLz4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "LS0t",
+            "output": "LS0t"
+        },
+        {
+            "test": "testHorizontalRule",
+            "html": "PGhyIC8+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "LS0t",
+            "output": "LS0t"
+        },
+        {
+            "test": "testHorizontalRule",
+            "html": "PGhyICAvPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "LS0t",
+            "output": "LS0t"
+        },
+        {
+            "test": "testHorizontalRule",
+            "html": "PHA+VGVzdDwvcD48aHI+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "VGVzdAoKLS0t",
+            "output": "VGVzdAoKLS0t"
+        },
+        {
+            "test": "testLists",
+            "html": "PHVsPjxsaT5JdGVtIEE8L2xpPjxsaT5JdGVtIEI8L2xpPjxsaT5JdGVtIEM8L2xpPjwvdWw+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "LSBJdGVtIEEKLSBJdGVtIEIKLSBJdGVtIEM=",
+            "output": "LSBJdGVtIEEKLSBJdGVtIEIKLSBJdGVtIEM="
+        },
+        {
+            "test": "testLists",
+            "html": "PHVsPjxsaT4gICBJdGVtIEE8L2xpPjxsaT4gICBJdGVtIEI8L2xpPjwvdWw+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "LSBJdGVtIEEKLSBJdGVtIEI=",
+            "output": "LSBJdGVtIEEKLSBJdGVtIEI="
+        },
+        {
+            "test": "testLists",
+            "html": "PHVsPjxsaT4gIDxoMz4gSXRlbSBBPC9oMz48cD5EZXNjcmlwdGlvbjwvcD48L2xpPjxsaT4gICBJdGVtIEI8L2xpPjwvdWw+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "LSAjIyMgIEl0ZW0gQQogICAgCiAgICBEZXNjcmlwdGlvbgotIEl0ZW0gQg==",
+            "output": "LSAjIyMgIEl0ZW0gQQogICAgCiAgICBEZXNjcmlwdGlvbgotIEl0ZW0gQg=="
+        },
+        {
+            "test": "testLists",
+            "html": "PHVsPjxsaT5GaXJzdDwvbGk+PGxpPlNlY29uZDwvbGk+PC91bD4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "bGlzdF9pdGVtX3N0eWxl"
+                        ],
+                        [
+                            "s",
+                            "Kg=="
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "KiBGaXJzdAoqIFNlY29uZA==",
+            "output": "KiBGaXJzdAoqIFNlY29uZA=="
+        },
+        {
+            "test": "testLists",
+            "html": "PG9sPjxsaT5JdGVtIEE8L2xpPjxsaT5JdGVtIEI8L2xpPjwvb2w+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "MS4gSXRlbSBBCjIuIEl0ZW0gQg==",
+            "output": "MS4gSXRlbSBBCjIuIEl0ZW0gQg=="
+        },
+        {
+            "test": "testLists",
+            "html": "PG9sPgogICAgPGxpPkl0ZW0gQTwvbGk+CiAgICA8bGk+SXRlbSBCPC9saT4KPC9vbD4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "MS4gSXRlbSBBCjIuIEl0ZW0gQg==",
+            "output": "MS4gSXRlbSBBCjIuIEl0ZW0gQg=="
+        },
+        {
+            "test": "testLists",
+            "html": "PG9sPjxsaT4gICBJdGVtIEE8L2xpPjxsaT4gICBJdGVtIEI8L2xpPjwvb2w+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "MS4gSXRlbSBBCjIuIEl0ZW0gQg==",
+            "output": "MS4gSXRlbSBBCjIuIEl0ZW0gQg=="
+        },
+        {
+            "test": "testLists",
+            "html": "PG9sPjxsaT4gIDxoMz4gSXRlbSBBPC9oMz48cD5EZXNjcmlwdGlvbjwvcD48L2xpPjxsaT4gICBJdGVtIEI8L2xpPjwvb2w+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "MS4gIyMjICBJdGVtIEEKICAgIAogICAgRGVzY3JpcHRpb24KMi4gSXRlbSBC",
+            "output": "MS4gIyMjICBJdGVtIEEKICAgIAogICAgRGVzY3JpcHRpb24KMi4gSXRlbSBC"
+        },
+        {
+            "test": "testLists",
+            "html": "PG9sIHN0YXJ0PSIxMjAiPjxsaT5JdGVtIEE8L2xpPjxsaT5JdGVtIEI8L2xpPjwvb2w+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "MTIwLiBJdGVtIEEKMTIxLiBJdGVtIEI=",
+            "output": "MTIwLiBJdGVtIEEKMTIxLiBJdGVtIEI="
+        },
+        {
+            "test": "testLists",
+            "html": "PHVsPjxsaT5maXJzdCBpdGVtIG9mIGZpcnN0IGxpc3Q8L2xpPjxsaT5zZWNvbmQgaXRlbSBvZiBmaXJzdCBsaXN0PC9saT48L3VsPjx1bD48bGk+Zmlyc3QgaXRlbSBvZiBzZWNvbmQgbGlzdDwvbGk+PC91bD4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "bGlzdF9pdGVtX3N0eWxlX2FsdGVybmF0ZQ=="
+                        ],
+                        [
+                            "s",
+                            "Kg=="
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "LSBmaXJzdCBpdGVtIG9mIGZpcnN0IGxpc3QKLSBzZWNvbmQgaXRlbSBvZiBmaXJzdCBsaXN0CgoqIGZpcnN0IGl0ZW0gb2Ygc2Vjb25kIGxpc3Q=",
+            "output": "LSBmaXJzdCBpdGVtIG9mIGZpcnN0IGxpc3QKLSBzZWNvbmQgaXRlbSBvZiBmaXJzdCBsaXN0CgoqIGZpcnN0IGl0ZW0gb2Ygc2Vjb25kIGxpc3Q="
+        },
+        {
+            "test": "testNestedLists",
+            "html": "PHVsPjxsaT5JdGVtIEE8L2xpPjxsaT5JdGVtIEI8dWw+PGxpPk5lc3RlZCBBPC9saT48bGk+TmVzdGVkIEI8L2xpPjwvdWw+PC9saT48bGk+SXRlbSBDPC9saT48L3VsPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "LSBJdGVtIEEKLSBJdGVtIEIKICAgIC0gTmVzdGVkIEEKICAgIC0gTmVzdGVkIEIKLSBJdGVtIEM=",
+            "output": "LSBJdGVtIEEKLSBJdGVtIEIKICAgIC0gTmVzdGVkIEEKICAgIC0gTmVzdGVkIEIKLSBJdGVtIEM="
+        },
+        {
+            "test": "testNestedLists",
+            "html": "PHVsPjxsaT4gICBJdGVtIEE8b2w+PGxpPk5lc3RlZCBBPC9saT48L29sPjwvbGk+PGxpPiAgIEl0ZW0gQjwvbGk+PC91bD4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "LSBJdGVtIEEKICAgIDEuIE5lc3RlZCBBCi0gSXRlbSBC",
+            "output": "LSBJdGVtIEEKICAgIDEuIE5lc3RlZCBBCi0gSXRlbSBC"
+        },
+        {
+            "test": "testNestedLists",
+            "html": "PG9sPjxsaT5JdGVtIEE8dWw+PGxpPk5lc3RlZCBBPC9saT48L3VsPjwvbGk+PGxpPkl0ZW0gQjwvbGk+PC9vbD4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "MS4gSXRlbSBBCiAgICAtIE5lc3RlZCBBCjIuIEl0ZW0gQg==",
+            "output": "MS4gSXRlbSBBCiAgICAtIE5lc3RlZCBBCjIuIEl0ZW0gQg=="
+        },
+        {
+            "test": "testComplexNestedLists",
+            "html": "PHVsPgo8bGk+SXRlbSBBPC9saT4KPGxpPkl0ZW0gQgo8dWw+CjxsaT5OZXN0ZWQgQTwvbGk+CjxsaT5OZXN0ZWQgQgo8dWw+CjxsaT5TdWJuZXN0ZWQgQTwvbGk+CjxsaT5TdWJuZXN0ZWQgQjwvbGk+CjwvdWw+CjwvbGk+CjwvdWw+CjwvbGk+CjxsaT5JdGVtIEM8L2xpPgo8L3VsPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "LSBJdGVtIEEKLSBJdGVtIEIgCiAgICAtIE5lc3RlZCBBCiAgICAtIE5lc3RlZCBCIAogICAgICAgIC0gU3VibmVzdGVkIEEKICAgICAgICAtIFN1Ym5lc3RlZCBCCi0gSXRlbSBD",
+            "output": "LSBJdGVtIEEKLSBJdGVtIEIgCiAgICAtIE5lc3RlZCBBCiAgICAtIE5lc3RlZCBCIAogICAgICAgIC0gU3VibmVzdGVkIEEKICAgICAgICAtIFN1Ym5lc3RlZCBCCi0gSXRlbSBD"
+        },
+        {
+            "test": "testComplexNestedLists",
+            "html": "PHVsPgo8bGk+SXRlbSBBPC9saT4KPGxpPjxoMj5JdGVtIEI8L2gyPgo8cD5QYXJhZ3JhcGggSXRlbSBCPC9wPgo8dWw+CjxsaT5OZXN0ZWQgQTwvbGk+CjxsaT5OZXN0ZWQgQgo8dWw+CjxsaT5TdWJuZXN0ZWQgQTwvbGk+CjxsaT5TdWJuZXN0ZWQgQjwvbGk+CjwvdWw+CjwvbGk+CjwvdWw+CjwvbGk+CjxsaT5JdGVtIEM8L2xpPgo8L3VsPg==",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "bGlzdF9pdGVtX3N0eWxl"
+                        ],
+                        [
+                            "s",
+                            "Kg=="
+                        ]
+                    ],
+                    [
+                        [
+                            "s",
+                            "aGVhZGVyX3N0eWxl"
+                        ],
+                        [
+                            "s",
+                            "YXR4"
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "KiBJdGVtIEEKKiAjIyBJdGVtIEIKICAgIAogICAgUGFyYWdyYXBoIEl0ZW0gQgogICAgCiAgICAKICAgICogTmVzdGVkIEEKICAgICogTmVzdGVkIEIgCiAgICAgICAgKiBTdWJuZXN0ZWQgQQogICAgICAgICogU3VibmVzdGVkIEIKKiBJdGVtIEM=",
+            "output": "KiBJdGVtIEEKKiAjIyBJdGVtIEIKICAgIAogICAgUGFyYWdyYXBoIEl0ZW0gQgogICAgCiAgICAKICAgICogTmVzdGVkIEEKICAgICogTmVzdGVkIEIgCiAgICAgICAgKiBTdWJuZXN0ZWQgQQogICAgICAgICogU3VibmVzdGVkIEIKKiBJdGVtIEM="
+        },
+        {
+            "test": "testComplexNestedLists",
+            "html": "PHVsPgo8bGk+SXRlbSBBPC9saT4KPGxpPjxoMj5JdGVtIEI8L2gyPgo8cD5QYXJhZ3JhcGggSXRlbSBCPC9wPgo8dWw+CjxsaT5OZXN0ZWQgQTwvbGk+CjxsaT48aDI+TmVzdGVkIEI8L2gyPgo8cD5QYXJhZ3JhcGggTmVzdGVkIEI8L3A+Cjx1bD4KPGxpPlN1Ym5lc3RlZCBBPC9saT4KPGxpPlN1Ym5lc3RlZCBCCjx1bD4KPGxpPlN1YnN1Ym5lc3RlZCBBPC9saT4KPGxpPjxoMj5TdWJzdWJuZXN0ZWQgQjwvaDI+CjxwPlBhcmFncmFwaCBTdWJzdWJuZXN0ZWQgQjwvcD4KPHVsPgo8bGk+U3Vic3Vic3VibmVzdGVkIEE8L2xpPgo8bGk+U3Vic3Vic3VibmVzdGVkIEI8L2xpPgo8L3VsPgo8L2xpPgo8L3VsPgo8L2xpPgo8L3VsPgo8L2xpPgo8L3VsPgo8L2xpPgo8bGk+SXRlbSBDPC9saT4KPC91bD4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "bGlzdF9pdGVtX3N0eWxl"
+                        ],
+                        [
+                            "s",
+                            "Kg=="
+                        ]
+                    ],
+                    [
+                        [
+                            "s",
+                            "aGVhZGVyX3N0eWxl"
+                        ],
+                        [
+                            "s",
+                            "YXR4"
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "KiBJdGVtIEEKKiAjIyBJdGVtIEIKICAgIAogICAgUGFyYWdyYXBoIEl0ZW0gQgogICAgCiAgICAKICAgICogTmVzdGVkIEEKICAgICogIyMgTmVzdGVkIEIKICAgICAgICAKICAgICAgICBQYXJhZ3JhcGggTmVzdGVkIEIKICAgICAgICAKICAgICAgICAKICAgICAgICAqIFN1Ym5lc3RlZCBBCiAgICAgICAgKiBTdWJuZXN0ZWQgQiAKICAgICAgICAgICAgKiBTdWJzdWJuZXN0ZWQgQQogICAgICAgICAgICAqICMjIFN1YnN1Ym5lc3RlZCBCCiAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgIFBhcmFncmFwaCBTdWJzdWJuZXN0ZWQgQgogICAgICAgICAgICAgICAgCiAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgICogU3Vic3Vic3VibmVzdGVkIEEKICAgICAgICAgICAgICAgICogU3Vic3Vic3VibmVzdGVkIEIKKiBJdGVtIEM=",
+            "output": "KiBJdGVtIEEKKiAjIyBJdGVtIEIKICAgIAogICAgUGFyYWdyYXBoIEl0ZW0gQgogICAgCiAgICAKICAgICogTmVzdGVkIEEKICAgICogIyMgTmVzdGVkIEIKICAgICAgICAKICAgICAgICBQYXJhZ3JhcGggTmVzdGVkIEIKICAgICAgICAKICAgICAgICAKICAgICAgICAqIFN1Ym5lc3RlZCBBCiAgICAgICAgKiBTdWJuZXN0ZWQgQiAKICAgICAgICAgICAgKiBTdWJzdWJuZXN0ZWQgQQogICAgICAgICAgICAqICMjIFN1YnN1Ym5lc3RlZCBCCiAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgIFBhcmFncmFwaCBTdWJzdWJuZXN0ZWQgQgogICAgICAgICAgICAgICAgCiAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgICogU3Vic3Vic3VibmVzdGVkIEEKICAgICAgICAgICAgICAgICogU3Vic3Vic3VibmVzdGVkIEIKKiBJdGVtIEM="
+        },
+        {
+            "test": "testComplexNestedLists",
+            "html": "PHVsPgo8bGk+SXRlbSBBPC9saT4KPGxpPkl0ZW0gQgo8dWw+CjxsaT5OZXN0ZWQgQTwvbGk+CjxsaT5OZXN0ZWQgQgo8dWw+CjxsaT5TdWJuZXN0ZWQgQTwvbGk+CjxsaT5TdWJuZXN0ZWQgQgo8dWw+CjxsaT5TdWJzdWJuZXN0ZWQgQTwvbGk+CjxsaT5TdWJzdWJuZXN0ZWQgQiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgCjx1bD4KPGxpPlN1YnN1YnN1Ym5lc3RlZCBBPC9saT4KPGxpPlN1YnN1YnN1Ym5lc3RlZCBCPC9saT4KPC91bD4KPC9saT4KPC91bD4KPC9saT4KPC91bD4KPC9saT4KPC91bD4KPC9saT4KPGxpPkl0ZW0gQzwvbGk+CjwvdWw+",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "bGlzdF9pdGVtX3N0eWxl"
+                        ],
+                        [
+                            "s",
+                            "Kg=="
+                        ]
+                    ],
+                    [
+                        [
+                            "s",
+                            "aGVhZGVyX3N0eWxl"
+                        ],
+                        [
+                            "s",
+                            "YXR4"
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "KiBJdGVtIEEKKiBJdGVtIEIgCiAgICAqIE5lc3RlZCBBCiAgICAqIE5lc3RlZCBCIAogICAgICAgICogU3VibmVzdGVkIEEKICAgICAgICAqIFN1Ym5lc3RlZCBCIAogICAgICAgICAgICAqIFN1YnN1Ym5lc3RlZCBBCiAgICAgICAgICAgICogU3Vic3VibmVzdGVkIEIgCiAgICAgICAgICAgICAgICAqIFN1YnN1YnN1Ym5lc3RlZCBBCiAgICAgICAgICAgICAgICAqIFN1YnN1YnN1Ym5lc3RlZCBCCiogSXRlbSBD",
+            "output": "KiBJdGVtIEEKKiBJdGVtIEIgCiAgICAqIE5lc3RlZCBBCiAgICAqIE5lc3RlZCBCIAogICAgICAgICogU3VibmVzdGVkIEEKICAgICAgICAqIFN1Ym5lc3RlZCBCIAogICAgICAgICAgICAqIFN1YnN1Ym5lc3RlZCBBCiAgICAgICAgICAgICogU3Vic3VibmVzdGVkIEIgCiAgICAgICAgICAgICAgICAqIFN1YnN1YnN1Ym5lc3RlZCBBCiAgICAgICAgICAgICAgICAqIFN1YnN1YnN1Ym5lc3RlZCBCCiogSXRlbSBD"
+        },
+        {
+            "test": "testListLikeThingsWhichArentLists",
+            "html": "PHA+MTIwLjxwPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "MTIwXC4=",
+            "output": "MTIwXC4="
+        },
+        {
+            "test": "testListLikeThingsWhichArentLists",
+            "html": "PHA+MTIwLiA8cD4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "MTIwXC4=",
+            "output": "MTIwXC4="
+        },
+        {
+            "test": "testListLikeThingsWhichArentLists",
+            "html": "PHA+MTIwLjAwPHA+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "MTIwLjAw",
+            "output": "MTIwLjAw"
+        },
+        {
+            "test": "testListLikeThingsWhichArentLists",
+            "html": "PHA+MTIwLjAwIFVTRDxwPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "MTIwLjAwIFVTRA==",
+            "output": "MTIwLjAwIFVTRA=="
+        },
+        {
+            "test": "testTables",
+            "html": "PHRhYmxlPjx0cj48dGg+QTwvdGg+PC90cj48L3RhYmxlPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [
+                "League\\HTMLToMarkdown\\Converter\\TableConverter"
+            ],
+            "expected": "fCBBIHwKfC0tLXw=",
+            "output": "fCBBIHwKfC0tLXw="
+        },
+        {
+            "test": "testTables",
+            "html": "PHRhYmxlPjx0cj48dGQ+QTwvdGQ+PC90cj48L3RhYmxlPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [
+                "League\\HTMLToMarkdown\\Converter\\TableConverter"
+            ],
+            "expected": "fCBBIHwKfC0tLXw=",
+            "output": "fCBBIHwKfC0tLXw="
+        },
+        {
+            "test": "testTables",
+            "html": "PHRhYmxlPjx0cj48dGg+QTwvdGg+PHRoPkI8L3RoPjwvdHI+PHRyPjx0ZD5hPC90ZD48dGQ+YjwvdGQ+PC90cj48dHI+PHRkPmM8L3RkPjx0ZD5kPC90ZD48L3RyPjwvdGFibGU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [
+                "League\\HTMLToMarkdown\\Converter\\TableConverter"
+            ],
+            "expected": "fCBBIHwgQiB8CnwtLS18LS0tfAp8IGEgfCBiIHwKfCBjIHwgZCB8",
+            "output": "fCBBIHwgQiB8CnwtLS18LS0tfAp8IGEgfCBiIHwKfCBjIHwgZCB8"
+        },
+        {
+            "test": "testTables",
+            "html": "PHRhYmxlPjx0cj48dGg+QTwvdGg+PHRoPkI8L3RoPjwvdHI+PHRyPjx0ZD5hPC90ZD48dGQ+PGNvZGU+Zm9vPC9jb2RlPjwvdGQ+PC90cj48L3RhYmxlPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [
+                "League\\HTMLToMarkdown\\Converter\\TableConverter"
+            ],
+            "expected": "fCBBIHwgQiB8CnwtLS18LS0tfAp8IGEgfCBgZm9vYCB8",
+            "output": "fCBBIHwgQiB8CnwtLS18LS0tfAp8IGEgfCBgZm9vYCB8"
+        },
+        {
+            "test": "testTables",
+            "html": "PHRhYmxlPjx0cj48dGg+QTwvdGg+PHRoPkI8L3RoPjwvdHI+PHRyPjx0ZD5hPC90ZD48dGQ+PGVtPmZvbzwvZW0+YmFyPC90ZD48L3RyPjwvdGFibGU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [
+                "League\\HTMLToMarkdown\\Converter\\TableConverter"
+            ],
+            "expected": "fCBBIHwgQiB8CnwtLS18LS0tfAp8IGEgfCAqZm9vKmJhciB8",
+            "output": "fCBBIHwgQiB8CnwtLS18LS0tfAp8IGEgfCAqZm9vKmJhciB8"
+        },
+        {
+            "test": "testTables",
+            "html": "PHRhYmxlPjx0cj48dGg+QTwvdGg+PHRoPkI8L3RoPjwvdHI+PHRyPjx0ZD5hPC90ZD48dGQ+PHA+Zm9vPC9wPmJhcjwvdGQ+PC90cj48L3RhYmxlPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [
+                "League\\HTMLToMarkdown\\Converter\\TableConverter"
+            ],
+            "expected": "fCBBIHwgQiB8CnwtLS18LS0tfAp8IGEgfCBmb28gIGJhciB8",
+            "output": "fCBBIHwgQiB8CnwtLS18LS0tfAp8IGEgfCBmb28gIGJhciB8"
+        },
+        {
+            "test": "testTables",
+            "html": "PHRhYmxlPjx0cj48dGQ+PGEgaHJlZj0iaHR0cDovL2V4YW1wbGUuY29tIj5saW5rPC9hPjwvdGQ+PC90cj48L3RhYmxlPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [
+                "League\\HTMLToMarkdown\\Converter\\TableConverter"
+            ],
+            "expected": "fCBbbGlua10oaHR0cDovL2V4YW1wbGUuY29tKSB8CnwtLS18",
+            "output": "fCBbbGlua10oaHR0cDovL2V4YW1wbGUuY29tKSB8CnwtLS18"
+        },
+        {
+            "test": "testTables",
+            "html": "PHRhYmxlPjx0cj48dGg+QTwvdGg+PC90cj48dHI+PHRkPmEgfCBiPC90ZD48L3RyPjwvdGFibGU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [
+                "League\\HTMLToMarkdown\\Converter\\TableConverter"
+            ],
+            "expected": "fCBBIHwKfC0tLXwKfCBhIFx8IGIgfA==",
+            "output": "fCBBIHwKfC0tLXwKfCBhIFx8IGIgfA=="
+        },
+        {
+            "test": "testTables",
+            "html": "PHRhYmxlPjx0cj48dGg+QTwvdGg+PC90cj48dHI+PHRkPmEgfCBiPC90ZD48L3RyPjwvdGFibGU+",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "dGFibGVfcGlwZV9lc2NhcGU="
+                        ],
+                        [
+                            "s",
+                            "XVs="
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [
+                "League\\HTMLToMarkdown\\Converter\\TableConverter"
+            ],
+            "expected": "fCBBIHwKfC0tLXwKfCBhIF1bIGIgfA==",
+            "output": "fCBBIHwKfC0tLXwKfCBhIF1bIGIgfA=="
+        },
+        {
+            "test": "testTables",
+            "html": "PHRhYmxlPjxjYXB0aW9uPkNhcDwvY2FwdGlvbj48dHI+PHRoPkE8L3RoPjwvdHI+PC90YWJsZT4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "dGFibGVfY2FwdGlvbl9zaWRl"
+                        ],
+                        [
+                            "s",
+                            "dG9w"
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [
+                "League\\HTMLToMarkdown\\Converter\\TableConverter"
+            ],
+            "expected": "Q2FwCnwgQSB8CnwtLS18",
+            "output": "Q2FwCnwgQSB8CnwtLS18"
+        },
+        {
+            "test": "testTables",
+            "html": "PHRhYmxlPjxjYXB0aW9uPkNhcDwvY2FwdGlvbj48dHI+PHRoPkE8L3RoPjwvdHI+PC90YWJsZT4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "dGFibGVfY2FwdGlvbl9zaWRl"
+                        ],
+                        [
+                            "s",
+                            "Ym90dG9t"
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [
+                "League\\HTMLToMarkdown\\Converter\\TableConverter"
+            ],
+            "expected": "fCBBIHwKfC0tLXwKQ2Fw",
+            "output": "fCBBIHwKfC0tLXwKQ2Fw"
+        },
+        {
+            "test": "testTables",
+            "html": "PHRhYmxlPjxjYXB0aW9uPkNhcDwvY2FwdGlvbj48dHI+PHRoPkE8L3RoPjwvdHI+PC90YWJsZT4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "dGFibGVfY2FwdGlvbl9zaWRl"
+                        ],
+                        [
+                            "n"
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [
+                "League\\HTMLToMarkdown\\Converter\\TableConverter"
+            ],
+            "expected": "fCBBIHwKfC0tLXw=",
+            "output": "fCBBIHwKfC0tLXw="
+        },
+        {
+            "test": "testTables",
+            "html": "PHRhYmxlPjx0cj48dGggYWxpZ249ImxlZnQiPkE8L3RoPjwvdHI+PC90YWJsZT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [
+                "League\\HTMLToMarkdown\\Converter\\TableConverter"
+            ],
+            "expected": "fCBBIHwKfDotLXw=",
+            "output": "fCBBIHwKfDotLXw="
+        },
+        {
+            "test": "testTables",
+            "html": "PHRhYmxlPjx0cj48dGggYWxpZ249InJpZ2h0Ij5BPC90aD48L3RyPjwvdGFibGU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [
+                "League\\HTMLToMarkdown\\Converter\\TableConverter"
+            ],
+            "expected": "fCBBIHwKfC0tOnw=",
+            "output": "fCBBIHwKfC0tOnw="
+        },
+        {
+            "test": "testTables",
+            "html": "PHRhYmxlPjx0cj48dGggYWxpZ249ImNlbnRlciI+QTwvdGg+PC90cj48L3RhYmxlPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [
+                "League\\HTMLToMarkdown\\Converter\\TableConverter"
+            ],
+            "expected": "fCBBIHwKfDotOnw=",
+            "output": "fCBBIHwKfDotOnw="
+        },
+        {
+            "test": "testTables",
+            "html": "PHRhYmxlPjx0cj48dGggYWxpZ249Indyb25nIj5BPC90aD48L3RyPjwvdGFibGU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [
+                "League\\HTMLToMarkdown\\Converter\\TableConverter"
+            ],
+            "expected": "fCBBIHwKfC0tLXw=",
+            "output": "fCBBIHwKfC0tLXw="
+        },
+        {
+            "test": "testTables",
+            "html": "PHRhYmxlPgogICAgPGNvbGdyb3VwPgogICAgICAgIDxjb2w+CiAgICAgICAgPGNvbCBzcGFuPSIyIiBjbGFzcz0iYmF0bWFuIj4KICAgICAgICA8Y29sIHNwYW49IjIiIGNsYXNzPSJmbGFzaCI+CiAgICA8L2NvbGdyb3VwPgogICAgPHRoZWFkPgogICAgICAgIDx0cj4KICAgICAgICAgICAgPHRkPiA8L3RkPgogICAgICAgICAgICA8dGggc2NvcGU9ImNvbCI+QmF0bWFuPC90aD4KICAgICAgICAgICAgPHRoIHNjb3BlPSJjb2wiPlJvYmluPC90aD4KICAgICAgICAgICAgPHRoIHNjb3BlPSJjb2wiPlRoZSBGbGFzaDwvdGg+CiAgICAgICAgICAgIDx0aCBzY29wZT0iY29sIj5LaWQgRmxhc2g8L3RoPgogICAgICAgIDwvdHI+CiAgICA8L3RoZWFkPgogICAgPHRyPgogICAgICAgIDx0aCBzY29wZT0icm93Ij5Ta2lsbDwvdGg+CiAgICAgICAgPHRkPlNtYXJ0czwvdGQ+CiAgICAgICAgPHRkPkRleCwgYWNyb2JhdDwvdGQ+CiAgICAgICAgPHRkPlN1cGVyIHNwZWVkPC90ZD4KICAgICAgICA8dGQ+U3VwZXIgc3BlZWQ8L3RkPgogICAgPC90cj4KPC90YWJsZT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [
+                "League\\HTMLToMarkdown\\Converter\\TableConverter"
+            ],
+            "expected": "fCAgfCBCYXRtYW4gfCBSb2JpbiB8IFRoZSBGbGFzaCB8IEtpZCBGbGFzaCB8CnwtLS18LS0tfC0tLXwtLS18LS0tfAp8IFNraWxsIHwgU21hcnRzIHwgRGV4LCBhY3JvYmF0IHwgU3VwZXIgc3BlZWQgfCBTdXBlciBzcGVlZCB8",
+            "output": "fCAgfCBCYXRtYW4gfCBSb2JpbiB8IFRoZSBGbGFzaCB8IEtpZCBGbGFzaCB8CnwtLS18LS0tfC0tLXwtLS18LS0tfAp8IFNraWxsIHwgU21hcnRzIHwgRGV4LCBhY3JvYmF0IHwgU3VwZXIgc3BlZWQgfCBTdXBlciBzcGVlZCB8"
+        },
+        {
+            "test": "testCodeSamples",
+            "html": "PGNvZGU+Jmx0O3AmZ3Q7U29tZSBzYW1wbGUgSFRNTCZsdDsvcCZndDs8L2NvZGU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YDxwPlNvbWUgc2FtcGxlIEhUTUw8L3A+YA==",
+            "output": "YDxwPlNvbWUgc2FtcGxlIEhUTUw8L3A+YA=="
+        },
+        {
+            "test": "testCodeSamples",
+            "html": "PGNvZGU+CiZsdDtwJmd0O1NvbWUgc2FtcGxlIEhUTUwmbHQ7L3AmZ3Q7CiZsdDtwJmd0O0FuZCBhbm90aGVyIGxpbmUmbHQ7L3AmZ3Q7CjwvY29kZT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YDxwPlNvbWUgc2FtcGxlIEhUTUw8L3A+PHA+QW5kIGFub3RoZXIgbGluZTwvcD5g",
+            "output": "YDxwPlNvbWUgc2FtcGxlIEhUTUw8L3A+PHA+QW5kIGFub3RoZXIgbGluZTwvcD5g"
+        },
+        {
+            "test": "testCodeSamples",
+            "html": "PGNvZGU+YDwvY29kZT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBg",
+            "output": "YGBg"
+        },
+        {
+            "test": "testCodeSamples",
+            "html": "PGNvZGU+dGVzdDwvY29kZT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YHRlc3Rg",
+            "output": "YHRlc3Rg"
+        },
+        {
+            "test": "testCodeSamples",
+            "html": "PGNvZGU+dGVzdCBgYCB0ZXN0PC9jb2RlPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YHRlc3QgYGAgdGVzdGA=",
+            "output": "YHRlc3QgYGAgdGVzdGA="
+        },
+        {
+            "test": "testCodeSamples",
+            "html": "PGNvZGU+dGVzdGAgYHRlc3Q8L2NvZGU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCnRlc3RgIGB0ZXN0CmBgYA==",
+            "output": "YGBgCnRlc3RgIGB0ZXN0CmBgYA=="
+        },
+        {
+            "test": "testCodeSamples",
+            "html": "PHA+PGNvZGU+CiZsdDtwJmd0O1NvbWUgc2FtcGxlIEhUTUwmbHQ7L3AmZ3Q7CiZsdDtwJmd0O0FuZCBhbm90aGVyIGxpbmUmbHQ7L3AmZ3Q7CjwvY29kZT48L3A+PHA+UGFyYWdyYXBoIGFmdGVyIGNvZGUuPC9wPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YDxwPlNvbWUgc2FtcGxlIEhUTUw8L3A+PHA+QW5kIGFub3RoZXIgbGluZTwvcD5gCgpQYXJhZ3JhcGggYWZ0ZXIgY29kZS4=",
+            "output": "YDxwPlNvbWUgc2FtcGxlIEhUTUw8L3A+PHA+QW5kIGFub3RoZXIgbGluZTwvcD5gCgpQYXJhZ3JhcGggYWZ0ZXIgY29kZS4="
+        },
+        {
+            "test": "testCodeSamples",
+            "html": "PHA+PGNvZGU+CiNzaWRlYmFyIGgxIHsKICAgIGZvbnQtc2l6ZTogMS41ZW07CiAgICBmb250LXdlaWdodDogYm9sZDsKfQo8L2NvZGU+PC9wPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YCNzaWRlYmFyIGgxIHsgICAgZm9udC1zaXplOiAxLjVlbTsgICAgZm9udC13ZWlnaHQ6IGJvbGQ7fWA=",
+            "output": "YCNzaWRlYmFyIGgxIHsgICAgZm9udC1zaXplOiAxLjVlbTsgICAgZm9udC13ZWlnaHQ6IGJvbGQ7fWA="
+        },
+        {
+            "test": "testCodeSamples",
+            "html": "PHA+PGNvZGU+I3NpZGViYXIgaDEgewogICAgZm9udC1zaXplOiAxLjVlbTsKICAgIGZvbnQtd2VpZ2h0OiBib2xkOwp9CjwvY29kZT48L3A+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YCNzaWRlYmFyIGgxIHsgICAgZm9udC1zaXplOiAxLjVlbTsgICAgZm9udC13ZWlnaHQ6IGJvbGQ7fWA=",
+            "output": "YCNzaWRlYmFyIGgxIHsgICAgZm9udC1zaXplOiAxLjVlbTsgICAgZm9udC13ZWlnaHQ6IGJvbGQ7fWA="
+        },
+        {
+            "test": "testCodeSamples",
+            "html": "PHByZT48Y29kZT4mbHQ7cCZndDtTb21lIHNhbXBsZSBIVE1MJmx0Oy9wJmd0OzwvY29kZT48L3ByZT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCjxwPlNvbWUgc2FtcGxlIEhUTUw8L3A+CmBgYA==",
+            "output": "YGBgCjxwPlNvbWUgc2FtcGxlIEhUTUw8L3A+CmBgYA=="
+        },
+        {
+            "test": "testCodeSamples",
+            "html": "PHByZT48Y29kZSBjbGFzcz0ibGFuZ3VhZ2UtcGhwIj4mbHQ7P3BocCAvL1NvbWUgcGhwIGNvZGUgPyZndDs8L2NvZGU+PC9wcmU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgcGhwCjw/cGhwIC8vU29tZSBwaHAgY29kZSA/PgpgYGA=",
+            "output": "YGBgcGhwCjw/cGhwIC8vU29tZSBwaHAgY29kZSA/PgpgYGA="
+        },
+        {
+            "test": "testCodeSamples",
+            "html": "PHByZT48Y29kZSBjbGFzcz0ibGFuZ3VhZ2UtcGhwIj4mbHQ7P3BocCAvL1NvbWUgbXVsdGlsaW5lIHBocCBjb2RlCiRteVZhciA9IDI7ID8mZ3Q7PC9jb2RlPjwvcHJlPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgcGhwCjw/cGhwIC8vU29tZSBtdWx0aWxpbmUgcGhwIGNvZGUKJG15VmFyID0gMjsgPz4KYGBg",
+            "output": "YGBgcGhwCjw/cGhwIC8vU29tZSBtdWx0aWxpbmUgcGhwIGNvZGUKJG15VmFyID0gMjsgPz4KYGBg"
+        },
+        {
+            "test": "testCodeSamples",
+            "html": "PHByZT48Y29kZT4mbHQ7cCZndDtNdWx0aWxpbmUgSFRNTCZsdDsvcCZndDsKJmx0O3AmZ3Q7SGVyZSdzIHRoZSBzZWNvbmQgbGluZSZsdDsvcCZndDs8L2NvZGU+PC9wcmU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCjxwPk11bHRpbGluZSBIVE1MPC9wPgo8cD5IZXJlJ3MgdGhlIHNlY29uZCBsaW5lPC9wPgpgYGA=",
+            "output": "YGBgCjxwPk11bHRpbGluZSBIVE1MPC9wPgo8cD5IZXJlJ3MgdGhlIHNlY29uZCBsaW5lPC9wPgpgYGA="
+        },
+        {
+            "test": "testCodeSamples",
+            "html": "PHByZT48Y29kZT4mbHQ7cCZndDtNdWx0aWxpbmUgSFRNTCZsdDsvcCZndDsKJmx0O3AmZ3Q7SGVyZSdzIHRoZSBzZWNvbmQgbGluZSZsdDsvcCZndDs8L2NvZGU+PC9wcmU+CjxwPmxpbmU8L3A+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCjxwPk11bHRpbGluZSBIVE1MPC9wPgo8cD5IZXJlJ3MgdGhlIHNlY29uZCBsaW5lPC9wPgpgYGAKCmxpbmU=",
+            "output": "YGBgCjxwPk11bHRpbGluZSBIVE1MPC9wPgo8cD5IZXJlJ3MgdGhlIHNlY29uZCBsaW5lPC9wPgpgYGAKCmxpbmU="
+        },
+        {
+            "test": "testPreformat",
+            "html": "PHByZT50ZXN0CnRlc3QNCnRlc3Q8L3ByZT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCnRlc3QKdGVzdAp0ZXN0CmBgYA==",
+            "output": "YGBgCnRlc3QKdGVzdAp0ZXN0CmBgYA=="
+        },
+        {
+            "test": "testPreformat",
+            "html": "PHByZT50ZXN0CnRlc3QNCnRlc3QKPC9wcmU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCnRlc3QKdGVzdAp0ZXN0CmBgYA==",
+            "output": "YGBgCnRlc3QKdGVzdAp0ZXN0CmBgYA=="
+        },
+        {
+            "test": "testPreformat",
+            "html": "PHByZT50ZXN0Cgl0YWINCjwvcHJlPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCnRlc3QKCXRhYgpgYGA=",
+            "output": "YGBgCnRlc3QKCXRhYgpgYGA="
+        },
+        {
+            "test": "testPreformat",
+            "html": "PHByZT4gIG9uZSBsaW5lIHdpdGggc3BhY2VzICA8L3ByZT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCiAgb25lIGxpbmUgd2l0aCBzcGFjZXMgIApgYGA=",
+            "output": "YGBgCiAgb25lIGxpbmUgd2l0aCBzcGFjZXMgIApgYGA="
+        },
+        {
+            "test": "testPreformat",
+            "html": "PHByZT48L3ByZT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCmBgYA==",
+            "output": "YGBgCmBgYA=="
+        },
+        {
+            "test": "testPreformat",
+            "html": "PHByZT48L3ByZT48cHJlPjwvcHJlPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCmBgYAoKYGBgCmBgYA==",
+            "output": "YGBgCmBgYAoKYGBgCmBgYA=="
+        },
+        {
+            "test": "testPreformat",
+            "html": "PHByZT4KPC9wcmU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCgpgYGA=",
+            "output": "YGBgCgpgYGA="
+        },
+        {
+            "test": "testPreformat",
+            "html": "PHByZT5mb28KPC9wcmU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCmZvbwpgYGA=",
+            "output": "YGBgCmZvbwpgYGA="
+        },
+        {
+            "test": "testPreformat",
+            "html": "PHByZT4KZm9vPC9wcmU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCgpmb28KYGBg",
+            "output": "YGBgCgpmb28KYGBg"
+        },
+        {
+            "test": "testPreformat",
+            "html": "PHByZT4KZm9vCjwvcHJlPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCgpmb28KYGBg",
+            "output": "YGBgCgpmb28KYGBg"
+        },
+        {
+            "test": "testPreformat",
+            "html": "PHByZT4KCjwvcHJlPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCgoKYGBg",
+            "output": "YGBgCgoKYGBg"
+        },
+        {
+            "test": "testPreformat",
+            "html": "PHByZT4KCgo8L3ByZT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCgoKCmBgYA==",
+            "output": "YGBgCgoKCmBgYA=="
+        },
+        {
+            "test": "testPreformat",
+            "html": "PHByZT4KPC9wcmU+PHByZT4KPC9wcmU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCgpgYGAKCmBgYAoKYGBg",
+            "output": "YGBgCgpgYGAKCmBgYAoKYGBg"
+        },
+        {
+            "test": "testPreformat",
+            "html": "PHByZT5vbmUKdHdvDQp0aHJlZTwvcHJlPgo8cD5saW5lPC9wPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCm9uZQp0d28KdGhyZWUKYGBgCgpsaW5l",
+            "output": "YGBgCm9uZQp0d28KdGhyZWUKYGBgCgpsaW5l"
+        },
+        {
+            "test": "testPreformat",
+            "html": "PHByZSBjbGFzcz0nc29tZS1jbGFzcyc+dGVzdCB3aXRoIGF0dHJpYnV0ZXM8L3ByZT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCnRlc3Qgd2l0aCBhdHRyaWJ1dGVzCmBgYA==",
+            "output": "YGBgCnRlc3Qgd2l0aCBhdHRyaWJ1dGVzCmBgYA=="
+        },
+        {
+            "test": "testBlockquotes",
+            "html": "PGJsb2NrcXVvdGU+U29tZXRoaW5nIEkgc2FpZD88L2Jsb2NrcXVvdGU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PiBTb21ldGhpbmcgSSBzYWlkPw==",
+            "output": "PiBTb21ldGhpbmcgSSBzYWlkPw=="
+        },
+        {
+            "test": "testBlockquotes",
+            "html": "PGJsb2NrcXVvdGU+PGJsb2NrcXVvdGU+U29tZXRoaW5nIEkgc2FpZD88L2Jsb2NrcXVvdGU+PC9ibG9ja3F1b3RlPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PiA+IFNvbWV0aGluZyBJIHNhaWQ/",
+            "output": "PiA+IFNvbWV0aGluZyBJIHNhaWQ/"
+        },
+        {
+            "test": "testBlockquotes",
+            "html": "PGJsb2NrcXVvdGU+PHA+U29tZXRoaW5nIEkgc2FpZD88L3A+PHA+V2h5LCB5ZXMgaXQgd2FzITwvcD48L2Jsb2NrcXVvdGU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PiBTb21ldGhpbmcgSSBzYWlkPwo+IAo+IFdoeSwgeWVzIGl0IHdhcyE=",
+            "output": "PiBTb21ldGhpbmcgSSBzYWlkPwo+IAo+IFdoeSwgeWVzIGl0IHdhcyE="
+        },
+        {
+            "test": "testMalformedHtml",
+            "html": "PGNvZGU+PHA+U29tZSBzYW1wbGUgSFRNTDwvcD48L2NvZGU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YDxwPlNvbWUgc2FtcGxlIEhUTUw8L3A+YA==",
+            "output": "YDxwPlNvbWUgc2FtcGxlIEhUTUw8L3A+YA=="
+        },
+        {
+            "test": "testMalformedHtml",
+            "html": "PHN0cm9uZz48ZW0+U3Ryb25nIGl0YWxpYzwvc3Ryb25nPiBSZWd1bGFyIHRleHQ=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "KioqU3Ryb25nIGl0YWxpYyoqKiBSZWd1bGFyIHRleHQ=",
+            "output": "KioqU3Ryb25nIGl0YWxpYyoqKiBSZWd1bGFyIHRleHQ="
+        },
+        {
+            "test": "testHtml5TagsArePreserved",
+            "html": "PGFydGljbGU+U29tZSBzdHVmZjwvYXJ0aWNsZT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PGFydGljbGU+U29tZSBzdHVmZjwvYXJ0aWNsZT4=",
+            "output": "PGFydGljbGU+U29tZSBzdHVmZjwvYXJ0aWNsZT4="
+        },
+        {
+            "test": "testStripUnmarkdownable",
+            "html": "PHNwYW4+U3Bhbjwvc3Bhbj4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "c3RyaXBfdGFncw=="
+                        ],
+                        [
+                            "b",
+                            true
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "U3Bhbg==",
+            "output": "U3Bhbg=="
+        },
+        {
+            "test": "testStripComments",
+            "html": "PHA+VGVzdDwvcD48IS0tIFRlc3QgY29tbWVudCAtLT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "VGVzdA==",
+            "output": "VGVzdA=="
+        },
+        {
+            "test": "testStripComments",
+            "html": "PCEtLSBUZXN0IGNvbW1lbnQgLS0+PHA+VGVzdDwvcD4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "VGVzdA==",
+            "output": "VGVzdA=="
+        },
+        {
+            "test": "testStripComments",
+            "html": "PHA+VGVzdDwvcD48IS0tIFRlc3QgY29tbWVudCAtLT4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "c3RyaXBfdGFncw=="
+                        ],
+                        [
+                            "b",
+                            true
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "VGVzdA==",
+            "output": "VGVzdA=="
+        },
+        {
+            "test": "testStripComments",
+            "html": "PCEtLSBUZXN0IGNvbW1lbnQgLS0+PHA+VGVzdDwvcD4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "c3RyaXBfdGFncw=="
+                        ],
+                        [
+                            "b",
+                            true
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "VGVzdA==",
+            "output": "VGVzdA=="
+        },
+        {
+            "test": "testPreserveComments",
+            "html": "PHA+VGVzdDwvcD48IS0tIG1vcmUgLS0+",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "cHJlc2VydmVfY29tbWVudHM="
+                        ],
+                        [
+                            "a",
+                            [
+                                [
+                                    0,
+                                    [
+                                        "s",
+                                        "bW9yZQ=="
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "VGVzdAoKPCEtLSBtb3JlIC0tPg==",
+            "output": "VGVzdAoKPCEtLSBtb3JlIC0tPg=="
+        },
+        {
+            "test": "testPreserveComments",
+            "html": "PHA+VGVzdDwvcD48IS0tIFRlc3QgY29tbWVudCAtLT48IS0tIG1vcmUgLS0+",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "cHJlc2VydmVfY29tbWVudHM="
+                        ],
+                        [
+                            "a",
+                            [
+                                [
+                                    0,
+                                    [
+                                        "s",
+                                        "bW9yZQ=="
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "VGVzdAoKPCEtLSBtb3JlIC0tPg==",
+            "output": "VGVzdAoKPCEtLSBtb3JlIC0tPg=="
+        },
+        {
+            "test": "testPreserveComments",
+            "html": "PCEtLSBUZXN0IGNvbW1lbnQgLS0+PHA+VGVzdDwvcD48IS0tIFRlc3QgY29tbWVudCAtLT4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "cHJlc2VydmVfY29tbWVudHM="
+                        ],
+                        [
+                            "b",
+                            true
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "PCEtLSBUZXN0IGNvbW1lbnQgLS0+VGVzdAoKPCEtLSBUZXN0IGNvbW1lbnQgLS0+",
+            "output": "PCEtLSBUZXN0IGNvbW1lbnQgLS0+VGVzdAoKPCEtLSBUZXN0IGNvbW1lbnQgLS0+"
+        },
+        {
+            "test": "testPreserveCommentOrder",
+            "html": "PCEtLSAxIC0tPjwhLS0gMiAtLT48cD5UZXN0PC9wPjwhLS0gMyAtLT4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "cHJlc2VydmVfY29tbWVudHM="
+                        ],
+                        [
+                            "b",
+                            true
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "PCEtLSAxIC0tPjwhLS0gMiAtLT5UZXN0Cgo8IS0tIDMgLS0+",
+            "output": "PCEtLSAxIC0tPjwhLS0gMiAtLT5UZXN0Cgo8IS0tIDMgLS0+"
+        },
+        {
+            "test": "testPreserveWhitespace",
+            "html": "PGEgaHJlZj0iZ29vZ2xlLmNvbSI+Z29vZ2xlLmNvbTwvYT4gPGNvZGU+dGVzdDwvY29kZT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "W2dvb2dsZS5jb21dKGdvb2dsZS5jb20pIGB0ZXN0YA==",
+            "output": "W2dvb2dsZS5jb21dKGdvb2dsZS5jb20pIGB0ZXN0YA=="
+        },
+        {
+            "test": "testDeleteBlankP",
+            "html": "PHA+PC9wPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "",
+            "output": ""
+        },
+        {
+            "test": "testDeleteBlankP",
+            "html": "PHA+PC9wPg==",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "c3RyaXBfdGFncw=="
+                        ],
+                        [
+                            "b",
+                            true
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "",
+            "output": ""
+        },
+        {
+            "test": "testDivs",
+            "html": "PGRpdj5IZWxsbzwvZGl2PjxkaXY+V29ybGQ8L2Rpdj4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "PGRpdj5IZWxsbzwvZGl2PjxkaXY+V29ybGQ8L2Rpdj4=",
+            "output": "PGRpdj5IZWxsbzwvZGl2PjxkaXY+V29ybGQ8L2Rpdj4="
+        },
+        {
+            "test": "testDivs",
+            "html": "PGRpdj5IZWxsbzwvZGl2PjxkaXY+V29ybGQ8L2Rpdj4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "c3RyaXBfdGFncw=="
+                        ],
+                        [
+                            "b",
+                            true
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "SGVsbG8KCldvcmxk",
+            "output": "SGVsbG8KCldvcmxk"
+        },
+        {
+            "test": "testDivs",
+            "html": "PGRpdj5IZWxsbzwvZGl2Pgo8ZGl2PldvcmxkPC9kaXY+",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "c3RyaXBfdGFncw=="
+                        ],
+                        [
+                            "b",
+                            true
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "SGVsbG8KCldvcmxk",
+            "output": "SGVsbG8KCldvcmxk"
+        },
+        {
+            "test": "testDivs",
+            "html": "PHA+UGFyYWdyYXBoPC9wPjxkaXY+SGVsbG88L2Rpdj48ZGl2PldvcmxkPC9kaXY+",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "c3RyaXBfdGFncw=="
+                        ],
+                        [
+                            "b",
+                            true
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "UGFyYWdyYXBoCgpIZWxsbwoKV29ybGQ=",
+            "output": "UGFyYWdyYXBoCgpIZWxsbwoKV29ybGQ="
+        },
+        {
+            "test": "testRemoveNodes",
+            "html": "PGRpdj5IZWxsbzwvZGl2PjxkaXY+V29ybGQ8L2Rpdj4=",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "cmVtb3ZlX25vZGVz"
+                        ],
+                        [
+                            "s",
+                            "ZGl2"
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "",
+            "output": ""
+        },
+        {
+            "test": "testRemoveNodes",
+            "html": "PHA+SGVsbG88L3A+PHNwYW4+V29ybGQ8L3NwYW4+",
+            "options": [
+                "a",
+                [
+                    [
+                        [
+                            "s",
+                            "cmVtb3ZlX25vZGVz"
+                        ],
+                        [
+                            "s",
+                            "cCBzcGFu"
+                        ]
+                    ]
+                ]
+            ],
+            "converters": [],
+            "expected": "",
+            "output": ""
+        },
+        {
+            "test": "testHtmlEntities",
+            "html": "PHA+JmFtcDtldXJvOzwvcD4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "JmFtcDtldXJvOw==",
+            "output": "JmFtcDtldXJvOw=="
+        },
+        {
+            "test": "testHtmlEntities",
+            "html": "PGNvZGU+Jmx0O3AmZ3Q7U29tZSBzYW1wbGUgSFRNTCZsdDsvcCZndDs8L2NvZGU+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YDxwPlNvbWUgc2FtcGxlIEhUTUw8L3A+YA==",
+            "output": "YDxwPlNvbWUgc2FtcGxlIEhUTUw8L3A+YA=="
+        },
+        {
+            "test": "testSanitization",
+            "html": "PHByZT48Y29kZT4mbHQ7c2NyaXB0IHR5cGUgPSAidGV4dC9qYXZhc2NyaXB0IiZndDsgZnVuY3Rpb24gc3RhcnRUaW1lcigpIHsgdmFyIHRpbSA9IHdpbmRvdy5zZXRUaW1lb3V0KCJoaWRlTWVzc2FnZSgpIiwgNTAwMCkgfSAmbHQ7L2hlYWQmZ3Q7ICZsdDtib2R5Jmd0OzwvY29kZT48L3ByZT4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "YGBgCjxzY3JpcHQgdHlwZSA9ICJ0ZXh0L2phdmFzY3JpcHQiPiBmdW5jdGlvbiBzdGFydFRpbWVyKCkgeyB2YXIgdGltID0gd2luZG93LnNldFRpbWVvdXQoImhpZGVNZXNzYWdlKCkiLCA1MDAwKSB9IDwvaGVhZD4gPGJvZHk+CmBgYA==",
+            "output": "YGBgCjxzY3JpcHQgdHlwZSA9ICJ0ZXh0L2phdmFzY3JpcHQiPiBmdW5jdGlvbiBzdGFydFRpbWVyKCkgeyB2YXIgdGltID0gd2luZG93LnNldFRpbWVvdXQoImhpZGVNZXNzYWdlKCkiLCA1MDAwKSB9IDwvaGVhZD4gPGJvZHk+CmBgYA=="
+        },
+        {
+            "test": "testSanitization",
+            "html": "PHA+Jmd0OyAmZ3Q7IExvb2sgYXQgbWUhICZsdDsgJmx0OzwvcD4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "Jmd0OyAmZ3Q7IExvb2sgYXQgbWUhICZsdDsgJmx0Ow==",
+            "output": "Jmd0OyAmZ3Q7IExvb2sgYXQgbWUhICZsdDsgJmx0Ow=="
+        },
+        {
+            "test": "testSanitization",
+            "html": "PHA+Jmd0OyAmZ3Q7IDxiPkxvb2s8L2I+IGF0IG1lISAmbHQ7ICZsdDs8YnIgLz4mZ3Q7IEp1c3QgbG9vayBhdCBtZSE8L3A+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "Jmd0OyAmZ3Q7ICoqTG9vayoqIGF0IG1lISAmbHQ7ICZsdDsgIAomZ3Q7IEp1c3QgbG9vayBhdCBtZSE=",
+            "output": "Jmd0OyAmZ3Q7ICoqTG9vayoqIGF0IG1lISAmbHQ7ICZsdDsgIAomZ3Q7IEp1c3QgbG9vayBhdCBtZSE="
+        },
+        {
+            "test": "testSanitization",
+            "html": "PHA+Rm9vPGJyPi0tPGJyPkJhcjxicj5Gb28tLTwvcD4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "Rm9vICAKXC0tICAKQmFyICAKRm9vLS0=",
+            "output": "Rm9vICAKXC0tICAKQmFyICAKRm9vLS0="
+        },
+        {
+            "test": "testSanitization",
+            "html": "PHVsPjxsaT5Gb288YnI+LSBCYXI8L2xpPjwvdWw+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "LSBGb28gIAogICAgXC0gQmFy",
+            "output": "LSBGb28gIAogICAgXC0gQmFy"
+        },
+        {
+            "test": "testSanitization",
+            "html": "Rm9vPGJyIC8+KiBCYXI=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "Rm9vICAKXCogQmFy",
+            "output": "Rm9vICAKXCogQmFy"
+        },
+        {
+            "test": "testSanitization",
+            "html": "PHA+MTIzNDU2Nzg5KSBGb28gYW5kIDEyMzQ1Njc4OTApIEJhciE8L3A+CjxwPjEuIFBsYXR6IGluICdEYXMgZ3Jvw59lIEJhY2tlbic8L3A+",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "MTIzNDU2Nzg5XCkgRm9vIGFuZCAxMjM0NTY3ODkwKSBCYXIhCgoxXC4gUGxhdHogaW4gJ0RhcyBncm/Dn2UgQmFja2VuJw==",
+            "output": "MTIzNDU2Nzg5XCkgRm9vIGFuZCAxMjM0NTY3ODkwKSBCYXIhCgoxXC4gUGxhdHogaW4gJ0RhcyBncm/Dn2UgQmFja2VuJw=="
+        },
+        {
+            "test": "testSanitization",
+            "html": "PHA+CisgU2lyaSB3b3JrcyB3ZWxsIGZvciBUViBhbmQgbW92aWVzPGJyPgotIE5vIDRLIHN1cHBvcnQKPC9wPg==",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "XCsgU2lyaSB3b3JrcyB3ZWxsIGZvciBUViBhbmQgbW92aWVzICAKXC0gTm8gNEsgc3VwcG9ydA==",
+            "output": "XCsgU2lyaSB3b3JrcyB3ZWxsIGZvciBUViBhbmQgbW92aWVzICAKXC0gTm8gNEsgc3VwcG9ydA=="
+        },
+        {
+            "test": "testSanitization",
+            "html": "PHA+WW91IGZvcmdvdCB0aGUgJmx0OyEtLW1vcmUtLSZndDsgdGFnITwvcD4=",
+            "options": [
+                "a",
+                []
+            ],
+            "converters": [],
+            "expected": "WW91IGZvcmdvdCB0aGUgJmx0OyEtLW1vcmUtLSZndDsgdGFnIQ==",
+            "output": "WW91IGZvcmdvdCB0aGUgJmx0OyEtLW1vcmUtLSZndDsgdGFnIQ=="
+        }
+    ]
+}

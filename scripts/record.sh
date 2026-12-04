@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Record test vectors from real PHP and league/html-to-markdown (the oracle in
+# oracle/, Docker) into the crate's tests/data/.
+#
+#   scripts/record.sh    crates/html-to-markdown/tests/data/html_to_markdown.json
+#                        (HtmlConverter::convert() for every
+#                        assertHtmlGivesMarkdown() call of HtmlConverterTest)
+#
+# Run scripts/fetch-upstream.sh first: the recorder loads the package from
+# upstream/.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+export MSYS_NO_PATHCONV=1
+
+if [[ ! -d upstream/league/html-to-markdown ]]; then
+    echo "upstream/ is not fetched: run scripts/fetch-upstream.sh" >&2
+    exit 1
+fi
+
+# Build the image first, with its log on stderr, so that the build log
+# does not go into the recorder's JSON output.
+docker compose -f oracle/compose.yaml build php >&2
+out=crates/html-to-markdown/tests/data/html_to_markdown.json
+mkdir -p oracle/out
+tmp=$(mktemp -p oracle/out)
+docker compose -f oracle/compose.yaml run --rm -T php oracle/recorders/html_to_markdown.php > "$tmp"
+python -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); print(len(d["converter"]), "converter calls")' "$tmp"
+mv "$tmp" "$out"
+echo "written to $out"
