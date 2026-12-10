@@ -100,7 +100,7 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 [[package]]
 name = "php2rust-dom-html"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?rev=d43c8bc0bde10cfc60748ec818f93d78e7cb97e3#d43c8bc0bde10cfc60748ec818f93d78e7cb97e3"
+source = "git+https://github.com/php2rust/compatibility-tools?rev=69f64a930d9f5b473893ce6e0006012a23f39c55#69f64a930d9f5b473893ce6e0006012a23f39c55"
 
 [[package]]
 name = "php2rust-html-to-markdown"
@@ -115,7 +115,7 @@ dependencies = [
 [[package]]
 name = "php2rust-regex"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?rev=d43c8bc0bde10cfc60748ec818f93d78e7cb97e3#d43c8bc0bde10cfc60748ec818f93d78e7cb97e3"
+source = "git+https://github.com/php2rust/compatibility-tools?rev=69f64a930d9f5b473893ce6e0006012a23f39c55#69f64a930d9f5b473893ce6e0006012a23f39c55"
 dependencies = [
  "fancy-regex",
 ]
@@ -123,7 +123,7 @@ dependencies = [
 [[package]]
 name = "php2rust-value"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?rev=d43c8bc0bde10cfc60748ec818f93d78e7cb97e3#d43c8bc0bde10cfc60748ec818f93d78e7cb97e3"
+source = "git+https://github.com/php2rust/compatibility-tools?rev=69f64a930d9f5b473893ce6e0006012a23f39c55#69f64a930d9f5b473893ce6e0006012a23f39c55"
 dependencies = [
  "jiff",
 ]
