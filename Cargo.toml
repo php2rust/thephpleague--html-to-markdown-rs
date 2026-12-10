@@ -4,9 +4,9 @@ resolver = "3"
 
 [workspace.dependencies]
 # DOMDocument::loadHTML(): libxml2 2.9.14's HTML parser, as PHP runs it.
-php-dom-html = { package = "php2rust-dom-html", git = "https://github.com/php2rust/compatibility-tools", rev = "d43c8bc0bde10cfc60748ec818f93d78e7cb97e3" }
-php-pcre = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", rev = "d43c8bc0bde10cfc60748ec818f93d78e7cb97e3" }
-php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "d43c8bc0bde10cfc60748ec818f93d78e7cb97e3" }
+php-dom-html = { package = "php2rust-dom-html", git = "https://github.com/php2rust/compatibility-tools", rev = "69f64a930d9f5b473893ce6e0006012a23f39c55" }
+php-pcre = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", rev = "69f64a930d9f5b473893ce6e0006012a23f39c55" }
+php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", rev = "69f64a930d9f5b473893ce6e0006012a23f39c55" }
 
 # Lints for every member (`[lints] workspace = true`), the same rule set as
 # symfony-rs and php2rust-compatibility-tools, plus the Google Rust style
