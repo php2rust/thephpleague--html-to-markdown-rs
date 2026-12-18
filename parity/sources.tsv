@@ -22,5 +22,6 @@ crates/html-to-markdown/src/lib.rs	league/html-to-markdown	src/Converter/Paragra
 crates/html-to-markdown/src/lib.rs	league/html-to-markdown	src/Converter/PreformattedConverter.php	0b4066eede55c48f38bcee4fb8f0aa85654390fd
 crates/html-to-markdown/src/lib.rs	league/html-to-markdown	src/Converter/TableConverter.php	0b4066eede55c48f38bcee4fb8f0aa85654390fd
 crates/html-to-markdown/src/lib.rs	league/html-to-markdown	src/Converter/TextConverter.php	0b4066eede55c48f38bcee4fb8f0aa85654390fd
+crates/html-to-markdown/src/lib.rs	league/html-to-markdown	src/HtmlConverterInterface.php	0b4066eede55c48f38bcee4fb8f0aa85654390fd
 crates/html-to-markdown/tests/coerce_test.rs	league/html-to-markdown	tests/CoerceTest.php	0b4066eede55c48f38bcee4fb8f0aa85654390fd
 crates/html-to-markdown/tests/html_converter_test.rs	league/html-to-markdown	tests/HtmlConverterTest.php	0b4066eede55c48f38bcee4fb8f0aa85654390fd
