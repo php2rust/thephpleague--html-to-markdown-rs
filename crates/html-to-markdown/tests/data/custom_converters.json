@@ -1,0 +1,136 @@
+{
+    "cases": [
+        {
+            "name": "inspect_paragraph",
+            "converters": [
+                "inspect"
+            ],
+            "options": [],
+            "html": "PHA+SGVsbG8gPHNwYW4gY2xhc3M9IngiPmJpZyA8Yj53b3JsZDwvYj48L3NwYW4+IGFnYWluPC9wPg==",
+            "output": "SGVsbG8gW3RhZz1zcGFufHZhbHVlPWJpZyAqKndvcmxkKip8YmxvY2s9MHx0ZXh0PTB8d3M9MHxwYXJlbnQ9cHxuZXh0PSN0ZXh0fHByZXY9I3RleHR8bmV4dG5vZGU9I3RleHR8aW49MHxraWRzPTE6I3RleHQsI3RleHR8cG9zPTJ8bGV2ZWw9MHxjbGFzcz14fGh0bWw9PHNwYW4gY2xhc3M9IngiPmJpZyAqKndvcmxkKio8L3NwYW4+fHByZXZub2RlPUhlbGxvIC8vLzBdIGFnYWlu"
+        },
+        {
+            "name": "inspect_list",
+            "converters": [
+                "inspect"
+            ],
+            "options": [],
+            "html": "PHVsPjxsaT5vbmU8dWw+PGxpPjxzcGFuPnR3bzwvc3Bhbj4gbW9yZTwvbGk+PC91bD48L2xpPjwvdWw+",
+            "output": "LSBvbmUKICAgIC0gW3RhZz1zcGFufHZhbHVlPXR3b3xibG9jaz0wfHRleHQ9MHx3cz0wfHBhcmVudD1saXxuZXh0PSN0ZXh0fHByZXY9LXxuZXh0bm9kZT0jdGV4dHxpbj0xfGtpZHM9MTojdGV4dHxwb3M9MXxsZXZlbD0yfGNsYXNzPXxodG1sPTxzcGFuPnR3bzwvc3Bhbj58cHJldm5vZGU9LV0gbW9yZQ=="
+        },
+        {
+            "name": "inspect_blockquote",
+            "converters": [
+                "inspect"
+            ],
+            "options": [],
+            "html": "PGJsb2NrcXVvdGU+PHA+PHNwYW4+cXVvdGVkPC9zcGFuPjwvcD48L2Jsb2NrcXVvdGU+PHA+YWZ0ZXI8L3A+",
+            "output": "PiBbdGFnPXNwYW58dmFsdWU9cXVvdGVkfGJsb2NrPTB8dGV4dD0wfHdzPTB8cGFyZW50PXB8bmV4dD0tfHByZXY9LXxuZXh0bm9kZT0jdGV4dHxpbj0xfGtpZHM9MTojdGV4dHxwb3M9MXxsZXZlbD0wfGNsYXNzPXxodG1sPTxzcGFuPnF1b3RlZDwvc3Bhbj58cHJldm5vZGU9LV0KCmFmdGVy"
+        },
+        {
+            "name": "inspect_siblings",
+            "converters": [
+                "inspect"
+            ],
+            "options": [],
+            "html": "PGRpdj48c3Bhbj5hPC9zcGFuPjxzcGFuPmI8L3NwYW4+IDxzcGFuPmMgJmFtcDsgZDwvc3Bhbj48L2Rpdj4=",
+            "output": "PGRpdj5bdGFnPXNwYW58dmFsdWU9YXxibG9jaz0wfHRleHQ9MHx3cz0wfHBhcmVudD1kaXZ8bmV4dD1zcGFufHByZXY9LXxuZXh0bm9kZT0jdGV4dHxpbj0wfGtpZHM9MTojdGV4dHxwb3M9MXxsZXZlbD0wfGNsYXNzPXxodG1sPTxzcGFuPmE8L3NwYW4+fHByZXZub2RlPS1dW3RhZz1zcGFufHZhbHVlPWJ8YmxvY2s9MHx0ZXh0PTB8d3M9MHxwYXJlbnQ9ZGl2fG5leHQ9I3RleHR8cHJldj1zcGFufG5leHRub2RlPSN0ZXh0fGluPTB8a2lkcz0xOiN0ZXh0fHBvcz0yfGxldmVsPTB8Y2xhc3M9fGh0bWw9PHNwYW4+Yjwvc3Bhbj58cHJldm5vZGU9YS8vLzBdIFt0YWc9c3Bhbnx2YWx1ZT1jICZhbXA7IGR8YmxvY2s9MHx0ZXh0PTB8d3M9MHxwYXJlbnQ9ZGl2fG5leHQ9LXxwcmV2PSN0ZXh0fG5leHRub2RlPSN0ZXh0fGluPTB8a2lkcz0xOiN0ZXh0fHBvcz0zfGxldmVsPTB8Y2xhc3M9fGh0bWw9PHNwYW4+YyAmYW1wO2FtcDsgZDwvc3Bhbj58cHJldm5vZGU9IC8vLzBdPC9kaXY+"
+        },
+        {
+            "name": "inspect_previous",
+            "converters": [
+                "inspect"
+            ],
+            "options": [],
+            "html": "PHA+PGIgdGl0bGU9InQmcXVvdDsxIj54ICZsdDsgeTwvYj48c3Bhbj5zPC9zcGFuPjwvcD4=",
+            "output": "Kip4ICZsdDsgeSoqW3RhZz1zcGFufHZhbHVlPXN8YmxvY2s9MHx0ZXh0PTB8d3M9MHxwYXJlbnQ9cHxuZXh0PS18cHJldj1ifG5leHRub2RlPSN0ZXh0fGluPTB8a2lkcz0xOiN0ZXh0fHBvcz0yfGxldmVsPTB8Y2xhc3M9fGh0bWw9PHNwYW4+czwvc3Bhbj58cHJldm5vZGU9eCAmbHQ7IHkvL3QiMS8wXQ=="
+        },
+        {
+            "name": "inspect_empty",
+            "converters": [
+                "inspect"
+            ],
+            "options": [],
+            "html": "PHA+PHNwYW4+PC9zcGFuPnRhaWw8L3A+",
+            "output": "W3RhZz1zcGFufHZhbHVlPXxibG9jaz0wfHRleHQ9MHx3cz0wfHBhcmVudD1wfG5leHQ9I3RleHR8cHJldj0tfG5leHRub2RlPSN0ZXh0fGluPTB8a2lkcz0wOnxwb3M9MXxsZXZlbD0wfGNsYXNzPXxodG1sPTxzcGFuPjwvc3Bhbj58cHJldm5vZGU9LV10YWls"
+        },
+        {
+            "name": "paragraph_default",
+            "converters": [
+                "paragraph"
+            ],
+            "options": [],
+            "html": "PHA+b25lPC9wPjxkaXY+PHA+dHdvIDxzdHJvbmc+Ym9sZDwvc3Ryb25nPjwvcD48L2Rpdj48cD50aHJlZTwvcD4=",
+            "output": "KHAxICoqIG9uZSkKCjxkaXY+CgoocDIgKiogdHdvICoqYm9sZCoqKQoKPC9kaXY+CgoocDMgKiogdGhyZWUp"
+        },
+        {
+            "name": "paragraph_option",
+            "converters": [
+                "paragraph"
+            ],
+            "options": {
+                "bold_style": "__"
+            },
+            "html": "PHA+b25lPC9wPjxwPnR3bzwvcD4=",
+            "output": "KHAxIF9fIG9uZSkKCgoKKHAyIF9fIHR3byk="
+        },
+        {
+            "name": "paragraph_strip",
+            "converters": [
+                "paragraph"
+            ],
+            "options": {
+                "strip_tags": true
+            },
+            "html": "PGFydGljbGU+PHA+b25lPC9wPjwvYXJ0aWNsZT4=",
+            "output": "KHAxICoqIG9uZSk="
+        },
+        {
+            "name": "failing",
+            "converters": [
+                "failing"
+            ],
+            "options": [],
+            "html": "PHA+YSA8ZW0+YjwvZW0+IGM8L3A+",
+            "error": "SW52YWxpZEFyZ3VtZW50RXhjZXB0aW9uOiBObyBlbSBoZXJl"
+        },
+        {
+            "name": "failing_not_used",
+            "converters": [
+                "failing"
+            ],
+            "options": [],
+            "html": "PHA+YSA8Yj5iPC9iPiBjPC9wPg==",
+            "output": "YSAqKmIqKiBj"
+        },
+        {
+            "name": "table_cells",
+            "converters": [
+                "table",
+                "cells"
+            ],
+            "options": [],
+            "html": "PHRhYmxlPjx0cj48dGg+QTwvdGg+PHRoPkI8L3RoPjwvdHI+PHRyPjx0ZD4xPC90ZD48dGQ+MjwvdGQ+PC90cj48L3RhYmxlPg==",
+            "output": "dGgoQSl0aChCKXwKfHwKdGQoMSl0ZCgyKXw="
+        },
+        {
+            "name": "table_only",
+            "converters": [
+                "table"
+            ],
+            "options": [],
+            "html": "PHRhYmxlPjx0cj48dGg+QTwvdGg+PC90cj48dHI+PHRkPjE8L3RkPjwvdHI+PC90YWJsZT4=",
+            "output": "fCBBIHwKfC0tLXwKfCAxIHw="
+        },
+        {
+            "name": "two_converters",
+            "converters": [
+                "inspect",
+                "paragraph"
+            ],
+            "options": [],
+            "html": "PHA+eCA8c3Bhbj55PC9zcGFuPjwvcD4=",
+            "output": "KHAxICoqIHggW3RhZz1zcGFufHZhbHVlPXl8YmxvY2s9MHx0ZXh0PTB8d3M9MHxwYXJlbnQ9cHxuZXh0PS18cHJldj0jdGV4dHxuZXh0bm9kZT0jdGV4dHxpbj0wfGtpZHM9MTojdGV4dHxwb3M9MnxsZXZlbD0wfGNsYXNzPXxodG1sPTxzcGFuPnk8L3NwYW4+fHByZXZub2RlPXggLy8vMF0p"
+        }
+    ]
+}
