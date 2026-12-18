@@ -1,5 +1,9 @@
 # rust file	package	upstream path	reference
 crates/html-to-markdown/src/dom.rs	league/html-to-markdown	src/HtmlConverter.php	0b4066eede55c48f38bcee4fb8f0aa85654390fd
+crates/html-to-markdown/src/interfaces.rs	league/html-to-markdown	src/ElementInterface.php	0b4066eede55c48f38bcee4fb8f0aa85654390fd
+crates/html-to-markdown/src/interfaces.rs	league/html-to-markdown	src/Converter/ConverterInterface.php	0b4066eede55c48f38bcee4fb8f0aa85654390fd
+crates/html-to-markdown/src/interfaces.rs	league/html-to-markdown	src/PreConverterInterface.php	0b4066eede55c48f38bcee4fb8f0aa85654390fd
+crates/html-to-markdown/src/interfaces.rs	league/html-to-markdown	src/ConfigurationAwareInterface.php	0b4066eede55c48f38bcee4fb8f0aa85654390fd
 crates/html-to-markdown/src/lib.rs	league/html-to-markdown	src/HtmlConverter.php	0b4066eede55c48f38bcee4fb8f0aa85654390fd
 crates/html-to-markdown/src/lib.rs	league/html-to-markdown	src/Configuration.php	0b4066eede55c48f38bcee4fb8f0aa85654390fd
 crates/html-to-markdown/src/lib.rs	league/html-to-markdown	src/Coerce.php	0b4066eede55c48f38bcee4fb8f0aa85654390fd

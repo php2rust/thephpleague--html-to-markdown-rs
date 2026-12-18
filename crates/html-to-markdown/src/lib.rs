@@ -17,17 +17,26 @@
 //! is the document; `C14N()` followed by `html_entity_decode()` is the
 //! node's markup with its text and attribute values as they are.
 //!
+//! Converters of one's own are added with [`HtmlConverter::add_converter`]
+//! ([`interfaces`]).
+//!
 //! Upstream: league/html-to-markdown src/HtmlConverter.php src/Configuration.php src/Coerce.php src/Element.php src/Environment.php src/Converter/BlockquoteConverter.php src/Converter/CodeConverter.php src/Converter/CommentConverter.php src/Converter/DefaultConverter.php src/Converter/DivConverter.php src/Converter/EmphasisConverter.php src/Converter/HardBreakConverter.php src/Converter/HeaderConverter.php src/Converter/HorizontalRuleConverter.php src/Converter/ImageConverter.php src/Converter/LinkConverter.php src/Converter/ListBlockConverter.php src/Converter/ListItemConverter.php src/Converter/ParagraphConverter.php src/Converter/PreformattedConverter.php src/Converter/TableConverter.php src/Converter/TextConverter.php src/HtmlConverterInterface.php
 
 mod dom;
 mod email;
+pub mod interfaces;
 
-use std::sync::LazyLock;
+use std::fmt;
+use std::sync::{Arc, LazyLock};
 
 use php_pcre::{Pcre, PcreError};
 use php_value::{Key, PhpArray, PhpString, Thrown, Value, ops};
 
 use self::dom::{Dom, Kind, NodeId, is_php_space};
+pub use self::interfaces::{
+    ConfigurationAwareInterface, ConverterInterface, ElementInterface, PreConverterInterface,
+};
+use self::interfaces::{Element, SharedConverter};
 
 /// `HtmlConverter`'s default options, in PHP's order.
 fn defaults() -> PhpArray {
@@ -129,12 +138,33 @@ struct State {
     caption: Option<String>,
 }
 
+/// The converters added with `addConverter()`, by tag.
+#[derive(Clone, Default)]
+struct Converters(Vec<(String, SharedConverter)>);
+
+impl fmt::Debug for Converters {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_list()
+            .entries(self.0.iter().map(|(tag, _)| tag))
+            .finish()
+    }
+}
+
+impl Converters {
+    /// `getConverterByTag($tag)` among the added converters.
+    fn get(&self, tag: &str) -> Option<&SharedConverter> {
+        self.0.iter().find(|(t, _)| t == tag).map(|(_, c)| c)
+    }
+}
+
 /// `HtmlConverter`.
 #[derive(Debug, Clone)]
 pub struct HtmlConverter {
     config: Configuration,
     /// Whether `TableConverter` was added to the environment.
     tables: bool,
+    /// The converters added with [`HtmlConverter::add_converter`].
+    converters: Converters,
     state: State,
 }
 
@@ -148,6 +178,7 @@ impl HtmlConverter {
         Self {
             config: Configuration { config },
             tables: false,
+            converters: Converters::default(),
             state: State {
                 column_alignments: Some(Vec::new()),
                 ..State::default()
@@ -156,8 +187,39 @@ impl HtmlConverter {
     }
 
     /// `getEnvironment()->addConverter(new TableConverter())`.
-    pub const fn add_table_converter(&mut self) {
+    pub fn add_table_converter(&mut self) {
         self.tables = true;
+        self.converters
+            .0
+            .retain(|(tag, _)| !TABLE_TAGS.contains(&tag.as_str()));
+    }
+
+    /// `getEnvironment()->addConverter($converter)`: the converter gets
+    /// the configuration if it is configuration-aware, then converts the
+    /// tags it supports, in place of the converter they had.
+    ///
+    /// # Errors
+    ///
+    /// A converter whose lock is poisoned (a panic in an earlier call).
+    #[expect(
+        clippy::disallowed_types,
+        reason = "each tag shares the converter object, as in PHP"
+    )]
+    pub fn add_converter(&mut self, converter: &SharedConverter) -> Result<(), Thrown> {
+        let tags = {
+            let mut c = converter.lock().map_err(|_| poisoned())?;
+            if let Some(aware) = c.as_configuration_aware() {
+                aware.set_config(self.config.clone());
+            }
+            c.get_supported_tags()
+        };
+        for tag in tags {
+            match self.converters.0.iter_mut().find(|(t, _)| *t == tag) {
+                Some((_, slot)) => *slot = Arc::clone(converter),
+                None => self.converters.0.push((tag, Arc::clone(converter))),
+            }
+        }
+        Ok(())
     }
 
     /// `getConfig()`.
@@ -195,6 +257,7 @@ impl HtmlConverter {
             dom: &dom,
             config: &self.config,
             tables: self.tables,
+            converters: &self.converters,
             state: &mut self.state,
         };
         engine.convert_children(root)?;
@@ -322,6 +385,24 @@ static CODE_TAG: LazyLock<Result<Pcre, PcreError>> =
 static CODE_BLOCK: LazyLock<Result<Pcre, PcreError>> = LazyLock::new(|| Pcre::new(b"/[^\\s]` `/"));
 
 /// The element names `Element::isBlock()` knows.
+/// A text node in canonical XML: `&`, `<`, `>` and CR escaped when
+/// `escape` is set.
+fn push_c14n_text(out: &mut String, text: &str, escape: bool) {
+    if !escape {
+        out.push_str(text);
+        return;
+    }
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '\r' => out.push_str("&#xD;"),
+            c => out.push(c),
+        }
+    }
+}
+
 fn is_block(tag: &str) -> bool {
     matches!(
         tag,
@@ -356,7 +437,17 @@ struct Engine<'a> {
     replaced: Vec<Option<String>>,
     config: &'a Configuration,
     tables: bool,
+    converters: &'a Converters,
     state: &'a mut State,
+}
+
+/// A converter's lock poisoned by a panic in an earlier call.
+fn poisoned() -> Thrown {
+    Thrown::new(
+        "LogicException",
+        "A converter panicked in an earlier call",
+        0,
+    )
 }
 
 impl Engine<'_> {
@@ -512,21 +603,28 @@ impl Engine<'_> {
     /// canonical markup (`C14N()`), its escapes decoded.
     fn children_as_string(&self, id: NodeId) -> String {
         let mut out = String::new();
-        self.canonical(id, &mut out);
+        self.canonical(id, &mut out, false);
         out
     }
 
-    fn canonical(&self, id: NodeId, out: &mut String) {
+    /// `C14N()` of the node, escaped as libxml escapes canonical XML.
+    fn c14n(&self, id: NodeId) -> String {
+        let mut out = String::new();
+        self.canonical(id, &mut out, true);
+        out
+    }
+
+    fn canonical(&self, id: NodeId, out: &mut String, escape: bool) {
         if let Some(text) = &self.replaced[id] {
-            out.push_str(text);
+            push_c14n_text(out, text, escape);
             return;
         }
         match &self.dom.nodes[id].kind {
-            Kind::Text(t) => out.push_str(t),
+            Kind::Text(t) => push_c14n_text(out, t, escape),
             Kind::Comment(_) => {}
             Kind::Document => {
                 for &child in &self.dom.nodes[id].children {
-                    self.canonical(child, out);
+                    self.canonical(child, out, escape);
                 }
             }
             Kind::Element { name, attributes } => {
@@ -538,12 +636,26 @@ impl Engine<'_> {
                     out.push(' ');
                     out.push_str(n);
                     out.push_str("=\"");
-                    out.push_str(v);
+                    if escape {
+                        for c in v.chars() {
+                            match c {
+                                '&' => out.push_str("&amp;"),
+                                '<' => out.push_str("&lt;"),
+                                '"' => out.push_str("&quot;"),
+                                '\t' => out.push_str("&#x9;"),
+                                '\n' => out.push_str("&#xA;"),
+                                '\r' => out.push_str("&#xD;"),
+                                c => out.push(c),
+                            }
+                        }
+                    } else {
+                        out.push_str(v);
+                    }
                     out.push('"');
                 }
                 out.push('>');
                 for &child in &self.dom.nodes[id].children {
-                    self.canonical(child, out);
+                    self.canonical(child, out, escape);
                 }
                 out.push_str("</");
                 out.push_str(name);
@@ -560,7 +672,12 @@ impl Engine<'_> {
         if tag != "code" && self.is_descendant_of(id, &["pre", "code"]) {
             return Ok(());
         }
-        if self.tables && TABLE_TAGS.contains(&tag.as_str()) {
+        if let Some(converter) = self.converters.get(&tag) {
+            let mut converter = converter.lock().map_err(|_| poisoned())?;
+            if let Some(pre) = converter.as_pre_converter() {
+                pre.pre_convert(&Element::converting(self, id));
+            }
+        } else if self.tables && TABLE_TAGS.contains(&tag.as_str()) {
             self.table_pre_convert(id, &tag);
         }
         let children = self.children(id).to_vec();
@@ -578,6 +695,10 @@ impl Engine<'_> {
         let remove = coerce_to_string(&self.config.get_option("remove_nodes", Value::Null))?;
         if remove.split(' ').any(|t| t == tag) {
             return Ok(String::new());
+        }
+        if let Some(converter) = self.converters.get(&tag) {
+            let mut converter = converter.lock().map_err(|_| poisoned())?;
+            return converter.convert(&Element::converting(self, id));
         }
         match tag.as_str() {
             "blockquote" => Ok(self.blockquote(id)),

@@ -1,11 +1,11 @@
 # league/html-to-markdown at 0b4066eede55c48f38bcee4fb8f0aa85654390fd: upstream file	classes	code lines	status	rust files
 src/Coerce.php	Coerce	24	ported	crates/html-to-markdown/src/lib.rs
 src/Configuration.php	Configuration	46	ported	crates/html-to-markdown/src/lib.rs
-src/ConfigurationAwareInterface.php	ConfigurationAwareInterface	6	pending	
+src/ConfigurationAwareInterface.php	ConfigurationAwareInterface	6	ported	crates/html-to-markdown/src/interfaces.rs
 src/Converter/BlockquoteConverter.php	BlockquoteConverter	25	ported	crates/html-to-markdown/src/lib.rs
 src/Converter/CodeConverter.php	CodeConverter	43	ported	crates/html-to-markdown/src/lib.rs
 src/Converter/CommentConverter.php	CommentConverter	36	ported	crates/html-to-markdown/src/lib.rs
-src/Converter/ConverterInterface.php	ConverterInterface	8	pending	
+src/Converter/ConverterInterface.php	ConverterInterface	8	ported	crates/html-to-markdown/src/interfaces.rs
 src/Converter/DefaultConverter.php	DefaultConverter	29	ported	crates/html-to-markdown/src/lib.rs
 src/Converter/DivConverter.php	DivConverter	24	ported	crates/html-to-markdown/src/lib.rs
 src/Converter/EmphasisConverter.php	EmphasisConverter	48	ported	crates/html-to-markdown/src/lib.rs
@@ -21,8 +21,8 @@ src/Converter/PreformattedConverter.php	PreformattedConverter	31	ported	crates/h
 src/Converter/TableConverter.php	TableConverter	83	ported	crates/html-to-markdown/src/lib.rs
 src/Converter/TextConverter.php	TextConverter	30	ported	crates/html-to-markdown/src/lib.rs
 src/Element.php	Element	174	ported	crates/html-to-markdown/src/lib.rs
-src/ElementInterface.php	ElementInterface	23	pending	
+src/ElementInterface.php	ElementInterface	23	ported	crates/html-to-markdown/src/interfaces.rs
 src/Environment.php	Environment	69	ported	crates/html-to-markdown/src/lib.rs
 src/HtmlConverter.php	HtmlConverter	146	ported	crates/html-to-markdown/src/dom.rs crates/html-to-markdown/src/lib.rs
 src/HtmlConverterInterface.php	HtmlConverterInterface	6	ported	crates/html-to-markdown/src/lib.rs
-src/PreConverterInterface.php	PreConverterInterface	6	pending	
+src/PreConverterInterface.php	PreConverterInterface	6	ported	crates/html-to-markdown/src/interfaces.rs

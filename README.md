@@ -23,7 +23,7 @@ An unofficial Rust port of [league/html-to-markdown](https://github.com/thephple
 
 | Crate | Package | Ports |
 |---|---|---|
-| [`crates/html-to-markdown/`](crates/html-to-markdown) | php2rust-html-to-markdown | league/html-to-markdown: HtmlConverterTest (199 recorded calls, from PHP 8.4.27, `scripts/record.sh`) and CoerceTest; moved here with its history from twigphp--Twig-rs, which depends on it by git rev |
+| [`crates/html-to-markdown/`](crates/html-to-markdown) | php2rust-html-to-markdown | league/html-to-markdown: HtmlConverterTest (199 recorded calls, from PHP 8.4.27, `scripts/record.sh`), CoerceTest and custom converters (14 recorded cases); moved here with its history from twigphp--Twig-rs, which depends on it by git rev |
 
 ## Checks
 
