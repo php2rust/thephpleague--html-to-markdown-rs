@@ -17,7 +17,7 @@
 //! is the document; `C14N()` followed by `html_entity_decode()` is the
 //! node's markup with its text and attribute values as they are.
 //!
-//! Upstream: league/html-to-markdown src/HtmlConverter.php src/Configuration.php src/Coerce.php src/Element.php src/Environment.php src/Converter/BlockquoteConverter.php src/Converter/CodeConverter.php src/Converter/CommentConverter.php src/Converter/DefaultConverter.php src/Converter/DivConverter.php src/Converter/EmphasisConverter.php src/Converter/HardBreakConverter.php src/Converter/HeaderConverter.php src/Converter/HorizontalRuleConverter.php src/Converter/ImageConverter.php src/Converter/LinkConverter.php src/Converter/ListBlockConverter.php src/Converter/ListItemConverter.php src/Converter/ParagraphConverter.php src/Converter/PreformattedConverter.php src/Converter/TableConverter.php src/Converter/TextConverter.php
+//! Upstream: league/html-to-markdown src/HtmlConverter.php src/Configuration.php src/Coerce.php src/Element.php src/Environment.php src/Converter/BlockquoteConverter.php src/Converter/CodeConverter.php src/Converter/CommentConverter.php src/Converter/DefaultConverter.php src/Converter/DivConverter.php src/Converter/EmphasisConverter.php src/Converter/HardBreakConverter.php src/Converter/HeaderConverter.php src/Converter/HorizontalRuleConverter.php src/Converter/ImageConverter.php src/Converter/LinkConverter.php src/Converter/ListBlockConverter.php src/Converter/ListItemConverter.php src/Converter/ParagraphConverter.php src/Converter/PreformattedConverter.php src/Converter/TableConverter.php src/Converter/TextConverter.php src/HtmlConverterInterface.php
 
 mod dom;
 mod email;
