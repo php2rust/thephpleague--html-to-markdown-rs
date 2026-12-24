@@ -9,7 +9,7 @@ with or endorsed by The PHP League.
 
 It was written in [twigphp--Twig-rs](https://github.com/php2rust/twigphp--Twig-rs)
 for twig/markdown-extra's `html_to_markdown` filter, and moved here with its
-history; Twig-rs depends on it by git rev.
+history; Twig-rs depends on it by git.
 
 ```rust
 let mut converter = php2rust_html_to_markdown::HtmlConverter::new(&php_value::PhpArray::new());
