@@ -1,16 +1,16 @@
 # league/html-to-markdown at 447070ed7dbd13349f13288a859ac634b4304f4e (5.2.7): upstream test	method	status	rust test
-tests/BinTest.php	BinTest::testNoArgsOrStdin	n/a: tests the bin/html-to-markdown command, which this port does not have	
-tests/BinTest.php	BinTest::testHelpShortFlag	n/a: tests the bin/html-to-markdown command, which this port does not have	
-tests/BinTest.php	BinTest::testHelpOption	n/a: tests the bin/html-to-markdown command, which this port does not have	
-tests/BinTest.php	BinTest::testUnknownOption	n/a: tests the bin/html-to-markdown command, which this port does not have	
-tests/BinTest.php	BinTest::testFileArgument	n/a: tests the bin/html-to-markdown command, which this port does not have	
-tests/BinTest.php	BinTest::testStdin	n/a: tests the bin/html-to-markdown command, which this port does not have	
+tests/BinTest.php	BinTest::testNoArgsOrStdin	ported	crates/html-to-markdown/tests/bin_test.rs::testNoArgsOrStdin
+tests/BinTest.php	BinTest::testHelpShortFlag	ported	crates/html-to-markdown/tests/bin_test.rs::testHelpShortFlag
+tests/BinTest.php	BinTest::testHelpOption	ported	crates/html-to-markdown/tests/bin_test.rs::testHelpOption
+tests/BinTest.php	BinTest::testUnknownOption	ported	crates/html-to-markdown/tests/bin_test.rs::testUnknownOption
+tests/BinTest.php	BinTest::testFileArgument	ported	crates/html-to-markdown/tests/bin_test.rs::testFileArgument
+tests/BinTest.php	BinTest::testStdin	ported	crates/html-to-markdown/tests/bin_test.rs::testStdin
 tests/CoerceTest.php	CoerceTest::testToString	ported	crates/html-to-markdown/tests/coerce_test.rs::testToString
 tests/CoerceTest.php	CoerceTest::testToStringThrowsOnUncoercableValue	ported	crates/html-to-markdown/tests/coerce_test.rs::testToStringThrowsOnUncoercableValue
 tests/ElementTest.php	ElementTest::testSiblingPositionIgnoresWhitespaceInAnyOrderOfAsking	ported	crates/html-to-markdown/src/element.rs::testSiblingPositionIgnoresWhitespaceInAnyOrderOfAsking
 tests/ElementTest.php	ElementTest::testSiblingPositionWithoutAParent	ported	crates/html-to-markdown/src/element.rs::testSiblingPositionWithoutAParent
 tests/ElementTest.php	ElementTest::testChildrenAsStringIsCanonicalHtml	ported	crates/html-to-markdown/src/element.rs::testChildrenAsStringIsCanonicalHtml
-tests/EnvironmentTest.php	EnvironmentTest::testCreation	n/a: the port has no Environment of converter objects; the default converters are fixed (TableConverter can be added)	
+tests/EnvironmentTest.php	EnvironmentTest::testCreation	ported	crates/html-to-markdown/tests/environment_test.rs::testCreation
 tests/HtmlConverterTest.php	HtmlConverterTest::testEmptyInput	ported	crates/html-to-markdown/tests/html_converter_test.rs::testEmptyInput
 tests/HtmlConverterTest.php	HtmlConverterTest::testPlainText	ported	crates/html-to-markdown/tests/html_converter_test.rs::testPlainText
 tests/HtmlConverterTest.php	HtmlConverterTest::testLineBreaks	ported	crates/html-to-markdown/tests/html_converter_test.rs::testLineBreaks
@@ -105,7 +105,7 @@ tests/HtmlConverterTest.php	HtmlConverterTest::testDeeplyNestedLists	ported	crat
 tests/HtmlConverterTest.php	HtmlConverterTest::testContentsPastTheNestingLimitAreStillEscaped	ported	crates/html-to-markdown/tests/html_converter_test.rs::testContentsPastTheNestingLimitAreStillEscaped
 tests/HtmlConverterTest.php	HtmlConverterTest::testLongRunsOfWhitespaceAtTheEndAreTrimmed	ported	crates/html-to-markdown/tests/html_converter_test.rs::testLongRunsOfWhitespaceAtTheEndAreTrimmed
 tests/HtmlConverterTest.php	HtmlConverterTest::testCommentsBetweenListItems	ported	crates/html-to-markdown/tests/html_converter_test.rs::testCommentsBetweenListItems
-tests/HtmlConverterTest.php	HtmlConverterTest::testInstatiationWithEnvironment	n/a: builds an Environment without the default converters, which the port does not offer	
+tests/HtmlConverterTest.php	HtmlConverterTest::testInstatiationWithEnvironment	ported	crates/html-to-markdown/tests/html_converter_test.rs::testInstatiationWithEnvironment
 tests/RawHtmlTest.php	RawHtmlTest::testFromElementKeepsAttributesEncoded	ported	crates/html-to-markdown/src/raw_html.rs::testFromElementKeepsAttributesEncoded
 tests/RawHtmlTest.php	RawHtmlTest::testFromElementKeepsAttributesEncodedHoweverManyThereAre	ported	crates/html-to-markdown/src/raw_html.rs::testFromElementKeepsAttributesEncodedHoweverManyThereAre
 tests/RawHtmlTest.php	RawHtmlTest::testFromElementGoesByTheSerializedTagName	ported	crates/html-to-markdown/src/raw_html.rs::testFromElementGoesByTheSerializedTagName
