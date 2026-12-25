@@ -1,19 +1,19 @@
 //! tests/CoerceTest.php of league/html-to-markdown 5.2.7. Names and
 //! assertions are PHPUnit's; the test's own object (`__toString()` gives
-//! "some object") is a php-value `StringableObject` here, and the `STDOUT`
+//! "some object") is a `StringableObject` here, and the `STDOUT`
 //! case needs a stream resource, which this port's values do not open.
 //!
 //! Upstream: league/html-to-markdown tests/CoerceTest.php
 
 #[expect(
     clippy::disallowed_types,
-    reason = "php-value's Object is Arc<dyn PhpObject>: PHP object handles are shared"
+    reason = "the compatibility tools' Object is Arc<dyn PhpObject>: PHP object handles are shared"
 )]
 use std::sync::Arc;
 
-use php_value::object::{StdClass, StringableObject};
-use php_value::{PhpArray, Value};
-use php2rust_html_to_markdown::coerce_to_string;
+use php2rs_compatibility_tools::value::object::{StdClass, StringableObject};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_thephpleague_html_to_markdown::coerce_to_string;
 
 use crate::error_text;
 
@@ -39,7 +39,7 @@ fn testToString() {
 #[test]
 #[expect(
     clippy::disallowed_types,
-    reason = "php-value's Object is Arc<dyn PhpObject>: PHP object handles are shared"
+    reason = "the compatibility tools' Object is Arc<dyn PhpObject>: PHP object handles are shared"
 )]
 fn testToStringThrowsOnUncoercableValue() {
     let object = Value::Object(Arc::new(StdClass::from_array(PhpArray::new())));

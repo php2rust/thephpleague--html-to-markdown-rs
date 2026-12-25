@@ -1,5 +1,5 @@
 //! The tree `HtmlConverter::createDOMDocument()` builds:
-//! `loadHTML('<?xml encoding="UTF-8">' . $html)` (php2rust-dom-html, libxml2
+//! `loadHTML('<?xml encoding="UTF-8">' . $html)` (the compatibility tools, libxml2
 //! 2.9.14's HTML parser), without the document type and the processing
 //! instructions outside of code, with everything moved into one `<body>`.
 //!
@@ -12,7 +12,7 @@
 use std::cell::Cell;
 use std::iter;
 
-use php_dom_html::{self as html, Kind as HtmlKind, LoadError};
+use php2rs_compatibility_tools::dom_html::{self as html, Kind as HtmlKind, LoadError};
 
 /// A node id: the index in the document's nodes.
 pub type NodeId = usize;
@@ -69,7 +69,7 @@ impl Dom {
     ///
     /// # Errors
     ///
-    /// php2rust-dom-html's refusal: a `<meta>` charset libxml would decode
+    /// What the parser refuses: a `<meta>` charset libxml would decode
     /// with iconv, in front of non-ASCII bytes.
     pub fn parse(source: &[u8]) -> Result<Self, LoadError> {
         let mut input = b"<?xml encoding=\"UTF-8\">".to_vec();

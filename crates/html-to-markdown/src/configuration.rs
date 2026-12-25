@@ -2,7 +2,8 @@
 //!
 //! Upstream: league/html-to-markdown src/Configuration.php src/Coerce.php src/HtmlConverter.php
 
-use php_value::{Key, PhpArray, PhpString, Thrown, Value, ops};
+use php2rs_compatibility_tools::value::error_handler::{silence, user_deprecated};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Thrown, Value, ops};
 
 /// `HtmlConverter`'s default options, in PHP's order.
 fn defaults() -> PhpArray {
@@ -34,18 +35,70 @@ fn replace_recursive(base: &mut PhpArray, replacements: &PhpArray) {
     }
 }
 
-/// `Configuration`: the options.
+/// `checkForDeprecatedOptions([$key => $value])`: reports a custom
+/// `bold_style` or `italic_style` to the error handler.
+fn check_for_deprecated_option(key: &Key, value: &Value) {
+    for (option, default) in [("bold_style", "**"), ("italic_style", "*")] {
+        let is_default = matches!(value, Value::String(s) if s.as_bytes() == default.as_bytes());
+        if *key == Key::from(option) && !is_default {
+            // What a handler throws is dropped: setting an option cannot fail
+            let _ = silence(|| {
+                user_deprecated(format!(
+                    "Customizing the {option} option is deprecated and may be removed in the next major version"
+                ))
+            });
+        }
+    }
+}
+
+/// `checkForDeprecatedOptions($config)`.
+fn check_for_deprecated_options(config: &PhpArray) {
+    for (key, value) in config.iter() {
+        check_for_deprecated_option(key, value);
+    }
+}
+
+/// `Configuration`: the options. A `bold_style` or `italic_style` other than
+/// the default is reported to the error handler
+/// ([`php2rs_compatibility_tools::value::error_handler`]) as deprecated.
 #[derive(Debug, Clone)]
 pub struct Configuration {
     config: PhpArray,
 }
 
 impl Configuration {
+    /// `new Configuration($config)`: these options only.
+    #[must_use]
+    pub fn new(config: &PhpArray) -> Self {
+        check_for_deprecated_options(config);
+        Self {
+            config: config.clone(),
+        }
+    }
+
+    /// `merge($config)`: `array_replace_recursive()` with these options.
+    pub fn merge(&mut self, config: &PhpArray) {
+        check_for_deprecated_options(config);
+        replace_recursive(&mut self.config, config);
+    }
+
+    /// `replace($config)`: these options in place of all others.
+    pub fn replace(&mut self, config: &PhpArray) {
+        check_for_deprecated_options(config);
+        self.config = config.clone();
+    }
+
+    /// `getOption()` without a key: all options.
+    #[must_use]
+    pub const fn options(&self) -> &PhpArray {
+        &self.config
+    }
+
     /// The defaults with these options over them.
     pub(crate) fn with_defaults(options: &PhpArray) -> Self {
-        let mut config = defaults();
-        replace_recursive(&mut config, options);
-        Self { config }
+        let mut config = Self { config: defaults() };
+        config.merge(options);
+        config
     }
 
     /// `getOption($key, $default)`: the option, or `$default` when it is
@@ -59,7 +112,9 @@ impl Configuration {
     }
 
     /// `setOption($key, $value)`.
-    pub fn set_option(&mut self, key: &str, value: Value) {
+    pub fn set_option(&mut self, key: impl Into<Key>, value: Value) {
+        let key = key.into();
+        check_for_deprecated_option(&key, &value);
         self.config.insert(key, value);
     }
 

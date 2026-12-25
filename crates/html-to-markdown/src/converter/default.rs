@@ -2,7 +2,7 @@
 //!
 //! Upstream: league/html-to-markdown src/Converter/DefaultConverter.php src/Converter/DivConverter.php
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 use crate::dom::NodeId;
 use crate::element::ElementRef;

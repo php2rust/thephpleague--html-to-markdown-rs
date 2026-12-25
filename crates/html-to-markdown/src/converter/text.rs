@@ -4,8 +4,8 @@
 
 use std::sync::LazyLock;
 
-use php_pcre::{Pcre, PcreError};
-use php_value::Thrown;
+use php2rs_compatibility_tools::regex::{Pcre, PcreError};
+use php2rs_compatibility_tools::value::Thrown;
 
 use super::hard_break::escapes_list_marker;
 use crate::dom::NodeId;

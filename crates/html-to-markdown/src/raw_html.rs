@@ -5,7 +5,7 @@
 
 use std::fmt::Write as _;
 
-use php_value::html;
+use php2rs_compatibility_tools::value::html;
 
 use crate::backticks;
 use crate::dom::{Dom, NodeId};

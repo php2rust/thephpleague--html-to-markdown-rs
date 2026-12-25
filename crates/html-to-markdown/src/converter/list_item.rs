@@ -2,8 +2,8 @@
 //!
 //! Upstream: league/html-to-markdown src/Converter/ListItemConverter.php
 
-use php_value::Thrown;
-use php_value::numeric::{is_numeric, string_to_int};
+use php2rs_compatibility_tools::value::Thrown;
+use php2rs_compatibility_tools::value::numeric::{is_numeric, string_to_int};
 
 use crate::dom::NodeId;
 use crate::engine::Engine;

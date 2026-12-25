@@ -2,7 +2,7 @@
 //!
 //! `HtmlConverter`, its `Configuration`, `Element` and the converters of
 //! the default environment, plus `TableConverter` (what twig/markdown-extra's
-//! `html_to_markdown` filter uses). Exceptions are php-value's [`Thrown`]
+//! `html_to_markdown` filter uses). Exceptions are the compatibility tools' [`Thrown`]
 //! (class and message as PHP throws them).
 //!
 //! The modules follow the files of the PHP package. As in PHP, the tree is
@@ -15,7 +15,7 @@
 //! Converters of one's own are added with [`HtmlConverter::add_converter`]
 //! ([`interfaces`]).
 //!
-//! Upstream: league/html-to-markdown src/HtmlConverter.php src/Environment.php src/HtmlConverterInterface.php
+//! Upstream: league/html-to-markdown src/HtmlConverter.php src/HtmlConverterInterface.php
 
 mod backticks;
 mod configuration;
@@ -25,6 +25,7 @@ mod element;
 mod email;
 mod emphasis_neighbors;
 mod engine;
+mod environment;
 pub mod interfaces;
 mod line_start;
 mod link_syntax;
@@ -34,15 +35,16 @@ mod preceding_markdown;
 mod raw_html;
 mod text;
 
-use std::fmt;
-use std::sync::{Arc, LazyLock};
+use std::sync::LazyLock;
 
-use php_pcre::{Pcre, PcreError};
-use php_value::{PhpArray, Thrown};
+use php2rs_compatibility_tools::regex::{Pcre, PcreError};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown};
 
 pub use self::configuration::{Configuration, coerce_to_string};
+pub use self::converter::{BuiltInConverter, Converter};
 use self::dom::Dom;
 use self::engine::Engine;
+pub use self::environment::Environment;
 use self::interfaces::SharedConverter;
 pub use self::interfaces::{
     ConfigurationAwareInterface, ConverterInterface, ElementInterface, PreConverterInterface,
@@ -58,25 +60,6 @@ struct State {
     column_alignments: Option<Vec<&'static str>>,
     /// `TableConverter::$caption`.
     caption: Option<String>,
-}
-
-/// The converters added with `addConverter()`, by tag.
-#[derive(Clone, Default)]
-struct Converters(Vec<(String, SharedConverter)>);
-
-impl fmt::Debug for Converters {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_list()
-            .entries(self.0.iter().map(|(tag, _)| tag))
-            .finish()
-    }
-}
-
-impl Converters {
-    /// `getConverterByTag($tag)` among the added converters.
-    fn get(&self, tag: &str) -> Option<&SharedConverter> {
-        self.0.iter().find(|(t, _)| t == tag).map(|(_, c)| c)
-    }
 }
 
 /// A converter's lock poisoned by a panic in an earlier call.
@@ -97,11 +80,7 @@ fn pattern(pattern: &LazyLock<Result<Pcre, PcreError>>) -> Result<&Pcre, Thrown>
 /// `HtmlConverter`.
 #[derive(Debug, Clone)]
 pub struct HtmlConverter {
-    config: Configuration,
-    /// Whether `TableConverter` was added to the environment.
-    tables: bool,
-    /// The converters added with [`HtmlConverter::add_converter`].
-    converters: Converters,
+    environment: Environment,
     state: State,
 }
 
@@ -110,10 +89,17 @@ impl HtmlConverter {
     /// options over the defaults.
     #[must_use]
     pub fn new(options: &PhpArray) -> Self {
+        Self::with_environment(Environment::default_with_configuration(
+            Configuration::with_defaults(options),
+        ))
+    }
+
+    /// `new HtmlConverter($environment)`: the environment as it is, without
+    /// the default options.
+    #[must_use]
+    pub fn with_environment(environment: Environment) -> Self {
         Self {
-            config: Configuration::with_defaults(options),
-            tables: false,
-            converters: Converters::default(),
+            environment,
             state: State {
                 column_alignments: Some(Vec::new()),
                 ..State::default()
@@ -121,51 +107,50 @@ impl HtmlConverter {
         }
     }
 
-    /// `getEnvironment()->addConverter(new TableConverter())`.
-    pub fn add_table_converter(&mut self) {
-        self.tables = true;
-        self.converters
-            .0
-            .retain(|(tag, _)| !converter::table::TAGS.contains(&tag.as_str()));
+    /// `getEnvironment()`.
+    #[must_use]
+    pub const fn environment(&self) -> &Environment {
+        &self.environment
     }
 
-    /// `getEnvironment()->addConverter($converter)`: the converter gets
-    /// the configuration if it is configuration-aware, then converts the
-    /// tags it supports, in place of the converter they had.
+    /// `getEnvironment()`, to add converters or change the options.
+    pub const fn environment_mut(&mut self) -> &mut Environment {
+        &mut self.environment
+    }
+
+    /// `getEnvironment()->addConverter(new TableConverter())`.
+    pub fn add_table_converter(&mut self) {
+        self.environment
+            .add_built_in_converter(BuiltInConverter::Table);
+    }
+
+    /// `getEnvironment()->addConverter($converter)`:
+    /// [`Environment::add_converter`].
     ///
     /// # Errors
     ///
     /// A converter whose lock is poisoned (a panic in an earlier call).
-    #[expect(
-        clippy::disallowed_types,
-        reason = "each tag shares the converter object, as in PHP"
-    )]
     pub fn add_converter(&mut self, converter: &SharedConverter) -> Result<(), Thrown> {
-        let tags = {
-            let mut c = converter.lock().map_err(|_| poisoned())?;
-            if let Some(aware) = c.as_configuration_aware() {
-                aware.set_config(self.config.clone());
-            }
-            c.get_supported_tags()
-        };
-        for tag in tags {
-            match self.converters.0.iter_mut().find(|(t, _)| *t == tag) {
-                Some((_, slot)) => *slot = Arc::clone(converter),
-                None => self.converters.0.push((tag, Arc::clone(converter))),
-            }
-        }
-        Ok(())
+        self.environment.add_converter(converter)
     }
 
     /// `getConfig()`.
     #[must_use]
     pub const fn config(&self) -> &Configuration {
-        &self.config
+        self.environment.config()
     }
 
     /// `getConfig()`, to change the options.
     pub const fn config_mut(&mut self) -> &mut Configuration {
-        &mut self.config
+        self.environment.config_mut()
+    }
+
+    /// `setOptions($options)`: sets each option, and returns the converter.
+    pub fn set_options(&mut self, options: &PhpArray) -> &mut Self {
+        for (key, value) in options.iter() {
+            self.config_mut().set_option(key.clone(), value.clone());
+        }
+        self
     }
 
     /// `convert($html)`.
@@ -188,13 +173,7 @@ impl HtmlConverter {
             ));
         };
         let root = dom.element(root);
-        let mut engine = Engine::new(
-            dom,
-            &self.config,
-            &self.converters,
-            self.tables,
-            &mut self.state,
-        )?;
+        let mut engine = Engine::new(dom, &self.environment, &mut self.state)?;
         engine.convert_children(root)?;
         Ok(sanitize(&engine.dom.markdown()).as_bytes().to_vec())
     }

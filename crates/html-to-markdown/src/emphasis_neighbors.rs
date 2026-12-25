@@ -6,8 +6,8 @@
 use std::iter;
 use std::sync::LazyLock;
 
-use php_pcre::{Pcre, PcreError};
-use php_value::Thrown;
+use php2rs_compatibility_tools::regex::{Pcre, PcreError};
+use php2rs_compatibility_tools::value::Thrown;
 
 use crate::converter::comment;
 use crate::converter::emphasis::{self, TAGS};
