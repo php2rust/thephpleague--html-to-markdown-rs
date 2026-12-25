@@ -12,6 +12,7 @@
 
 mod coerce_test;
 mod custom_converter_test;
+mod depth_test;
 mod html_converter_test;
 
 use php_value::{Key, PhpArray, PhpString, Thrown, Value, base64};
