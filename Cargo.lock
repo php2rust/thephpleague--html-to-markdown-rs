@@ -191,9 +191,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
+name = "php2rs-compatibility-tools"
+version = "0.1.0"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#7b58be89e47408dbceb5434ae9f0228c899d1302"
+dependencies = [
+ "fancy-regex",
+ "getrandom",
+ "jiff",
+]
+
+[[package]]
 name = "php2rust-dom-html"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#3aebaafd6b981097909dd89b073db0b40e090801"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#7b58be89e47408dbceb5434ae9f0228c899d1302"
+dependencies = [
+ "php2rs-compatibility-tools",
+]
 
 [[package]]
 name = "php2rust-html-to-markdown"
@@ -209,18 +222,17 @@ dependencies = [
 [[package]]
 name = "php2rust-regex"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#3aebaafd6b981097909dd89b073db0b40e090801"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#7b58be89e47408dbceb5434ae9f0228c899d1302"
 dependencies = [
- "fancy-regex",
+ "php2rs-compatibility-tools",
 ]
 
 [[package]]
 name = "php2rust-value"
 version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#3aebaafd6b981097909dd89b073db0b40e090801"
+source = "git+https://github.com/php2rust/compatibility-tools?branch=main#7b58be89e47408dbceb5434ae9f0228c899d1302"
 dependencies = [
- "getrandom",
- "jiff",
+ "php2rs-compatibility-tools",
 ]
 
 [[package]]

@@ -31,6 +31,7 @@ let markdown = converter.convert(b"<h1>Title</h1><p>Text</p>")?;
 |---|---|---|
 | `HtmlConverter`: options, `convert()` (sanitizing, every converter, `TableConverter`), its `InvalidArgumentException`s | `src/*.php`, `src/Converter/*.php` | HtmlConverterTest (33 of 34; 199 of 199 recorded calls equal), CoerceTest (2) |
 | Custom converters: `HtmlConverter::add_converter()` (`getEnvironment()->addConverter()`), `ElementInterface`, `ConverterInterface`, `PreConverterInterface`, `ConfigurationAwareInterface` | `src/ElementInterface.php`, `src/Converter/ConverterInterface.php`, `src/PreConverterInterface.php`, `src/ConfigurationAwareInterface.php` | `tests/custom_converter_test.rs`: 14 cases recorded from PHP (`oracle/recorders/html_to_markdown_custom_converters.php`): every element accessor, pre-converters, options, a converter that throws, replaced table cells |
+| Deeply nested HTML: the Markdown of PHP, where libxml 2.9.14 refuses an element below more than 256 open elements and reads nothing after it. 100,000 open elements give the Markdown of 256, on a 2 MiB stack | `DOMDocument::loadHTML()` in `src/HtmlConverter.php` | `tests/depth_test.rs`: 63 documents recorded from PHP (`oracle/recorders/html_to_markdown_depth.php`): nine kinds of element, 100 to 100,000 open |
 
 The PHP oracle (`scripts/record.sh`, `oracle/recorders/html_to_markdown.php`)
 records every `assertHtmlGivesMarkdown()` call of HtmlConverterTest into
