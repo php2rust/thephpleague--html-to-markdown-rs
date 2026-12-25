@@ -97,6 +97,14 @@ fn other_cases() {
     assert!(text(&output.stderr).ends_with("> output.md\n\n"));
 
     let output = execute(&[], Some(b"<!-- -->"));
+    assert_eq!(Some(255), output.status.code());
+    assert_eq!(output.stdout, [] as [u8; 0]);
+    assert_eq!(
+        "\nFatal error: Uncaught InvalidArgumentException: Invalid HTML was provided\n",
+        text(&output.stderr)
+    );
+
+    let output = execute(&[], Some(b"<b></b>"));
     assert_eq!(Some(0), output.status.code());
     assert_eq!(output.stdout, [] as [u8; 0]);
 }

@@ -112,7 +112,10 @@ fn run(args: &[OsString]) -> Outcome {
             return Outcome::fail(&format!("File not found: {}", file.display()));
         }
         fs::read(file).unwrap_or_else(|e| {
-            warning = format!("PHP Warning:  file_get_contents({}): {e}\n", file.display());
+            warning = format!(
+                "\nWarning: file_get_contents({}): Failed to open stream: {e}\n",
+                file.display()
+            );
             Vec::new()
         })
     } else {
@@ -121,7 +124,7 @@ fn run(args: &[OsString]) -> Outcome {
         if !stdin.is_terminal()
             && let Err(e) = stdin.read_to_end(&mut html)
         {
-            warning = format!("PHP Notice:  stream_get_contents(): {e}\n");
+            warning = format!("\nNotice: stream_get_contents(): {e}\n");
         }
         // empty($html)
         if html.is_empty() || html == b"0" {
@@ -135,7 +138,7 @@ fn run(args: &[OsString]) -> Outcome {
         Err(e) => Outcome {
             stdout: Vec::new(),
             stderr: format!(
-                "{warning}PHP Fatal error:  Uncaught {}: {}\n",
+                "{warning}\nFatal error: Uncaught {}: {}\n",
                 e.class,
                 String::from_utf8_lossy(e.message.as_bytes())
             ),
