@@ -10,13 +10,16 @@
     reason = "test code; a panic is a test failure"
 )]
 
+mod bin_test;
 mod coerce_test;
 mod custom_converter_test;
 mod depth_test;
+mod email_test;
+mod environment_test;
 mod html_converter_test;
 mod pathological_test;
 
-use php_value::{Key, PhpArray, PhpString, Thrown, Value, base64};
+use php2rs_compatibility_tools::value::{Key, PhpArray, PhpString, Thrown, Value, base64};
 use serde_json::Value as Json;
 
 /// The recorded vectors (`oracle/recorders/html_to_markdown.php`).

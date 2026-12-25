@@ -9,15 +9,16 @@
 
 use std::iter;
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 use crate::configuration::Configuration;
-use crate::converter::Converter;
+use crate::converter::{BuiltInConverter, Converter};
 use crate::dom::{Dom, Kind, NodeId};
 use crate::element::ElementRef;
+use crate::environment::Environment;
 use crate::preceding_markdown::{self, End};
 use crate::text::{is_ascii_space, trim, truthy};
-use crate::{Converters, State, raw_html};
+use crate::{State, raw_html};
 
 #[expect(
     clippy::struct_excessive_bools,
@@ -29,9 +30,7 @@ pub struct Engine<'a> {
     pub state: &'a mut State,
     /// The tags of `remove_nodes`.
     pub removed: Vec<String>,
-    converters: &'a Converters,
-    /// Whether `TableConverter` was added to the environment.
-    tables: bool,
+    environment: &'a Environment,
     /// `RawHtml::FLATTENS_TABLE_CELLS`: whether table cells have a converter
     /// of their own, which puts each row on one line.
     flattens_table_cells: bool,
@@ -68,11 +67,10 @@ pub struct Engine<'a> {
 impl<'a> Engine<'a> {
     pub fn new(
         dom: Dom,
-        config: &'a Configuration,
-        converters: &'a Converters,
-        tables: bool,
+        environment: &'a Environment,
         state: &'a mut State,
     ) -> Result<Self, Thrown> {
+        let config = environment.config();
         let removed = config.string("remove_nodes", "")?;
         let mut engine = Self {
             dom,
@@ -84,8 +82,7 @@ impl<'a> Engine<'a> {
                 .filter(|tag| !tag.is_empty())
                 .map(str::to_owned)
                 .collect(),
-            converters,
-            tables,
+            environment,
             flattens_table_cells: false,
             keeps_all_code_as_html: false,
             is_left_as_it_is: false,
@@ -105,13 +102,7 @@ impl<'a> Engine<'a> {
 
     /// `getConverterByTag($tag)`.
     fn converter(&self, tag: &str) -> Converter<'a> {
-        let converters = self.converters;
-        converters
-            .get(tag)
-            .map(Converter::Added)
-            .or_else(|| Converter::built_in(tag, self.tables))
-            .or_else(|| converters.get("_default").map(Converter::Added))
-            .unwrap_or(Converter::Default)
+        self.environment.get_converter_by_tag(tag)
     }
 
     pub fn is_removed(&self, tag: &str) -> bool {
@@ -325,17 +316,19 @@ impl<'a> Engine<'a> {
             return false;
         }
         match converter {
-            Converter::Link => {
+            Converter::BuiltIn(BuiltInConverter::Link) => {
                 !truthy(self.dom.attribute(id, "href"))
                     && !self.config.truthy("strip_placeholder_links")
             }
             // sanitize() removes these from the start of the output when they
             // have no attributes
-            Converter::Default if matches!(tag, "html" | "body") => {
+            Converter::BuiltIn(BuiltInConverter::Default) if matches!(tag, "html" | "body") => {
                 !self.config.truthy("strip_tags")
                     && (!self.dom.attributes(id).is_empty() || !self.is_root_or_its_body(id))
             }
-            Converter::Default | Converter::Div => !self.config.truthy("strip_tags"),
+            Converter::BuiltIn(BuiltInConverter::Default | BuiltInConverter::Div) => {
+                !self.config.truthy("strip_tags")
+            }
             _ => false,
         }
     }
@@ -462,7 +455,10 @@ impl<'a> Engine<'a> {
             if node != id {
                 let converter = self.converter(self.dom.tag_name(node));
                 if self.is_kept_as_html(node, converter)
-                    || !matches!(converter, Converter::Default | Converter::Div)
+                    || !matches!(
+                        converter,
+                        Converter::BuiltIn(BuiltInConverter::Default | BuiltInConverter::Div)
+                    )
                 {
                     return false;
                 }

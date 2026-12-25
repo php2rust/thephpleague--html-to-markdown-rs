@@ -1,95 +1,155 @@
 //! `filter_var($email, FILTER_VALIDATE_EMAIL) !== false`, which
-//! `LinkConverter::isValidEmail()` asks, written from PHP's documentation
-//! (RFC 5321 addresses without comments, folding whitespace or
-//! dotless domains) and checked on the recorded links
-//! (`tests/data/html_to_markdown.json`, and twigphp--Twig-rs
-//! markdown-extra's): a dot-atom or quoted local part of
-//! at most 64 bytes, `@`, then a domain name of two or more labels or an
-//! address literal (`[IPv4]`, `[IPv6:...]`), at most 320 bytes in all.
+//! `LinkConverter::isValidEmail()` asks. What it accepts was learned from
+//! PHP's answers (`oracle/recorders/html_to_markdown_email.php` has some):
+//!
+//! - the local part is atoms and quoted strings joined by dots; a quoted
+//!   string has no space, tab or line break, unless a backslash is before it;
+//! - it has at most 64 characters and the address at most 254, where a
+//!   backslash and the character after it are one, and the quotes next to a
+//!   character do not count (`is_too_long()`);
+//! - the domain is two or more labels, of which the last starts with a
+//!   letter, or an address literal, whose `::` stands for two or more groups.
+//!
+//! PHP also refuses some addresses with a long run of quoted strings, where
+//! its regular expression gives up; this port accepts them.
 //!
 //! Upstream: none
 
-use std::net::{Ipv4Addr, Ipv6Addr};
+use std::net::Ipv4Addr;
+
+/// The bytes PHP's filter looks at.
+const MAX_BYTES: usize = 320;
+/// The characters of a local part, as [`is_too_long`] counts them.
+const MAX_LOCAL: usize = 64;
+/// The characters of an address, as [`is_too_long`] counts them.
+const MAX_ADDRESS: usize = 254;
 
 /// Whether PHP's email filter accepts the address.
 pub fn is_valid(email: &str) -> bool {
-    if email.len() > 320 {
-        return false;
-    }
-    let Some(at) = email.rfind('@') else {
+    let Some((local, domain)) = email.rsplit_once('@') else {
         return false;
     };
-    let (local, domain) = (&email[..at], &email[at + 1..]);
-    local.len() <= 64 && (is_dot_atom(local) || is_quoted(local)) && is_domain(domain)
+    email.len() <= MAX_BYTES && !is_too_long(email) && is_local(local) && is_domain(domain)
+}
+
+/// Whether the address, or its part before any `@`, has too many characters.
+/// A quote belongs to the character before or after it. Where one has
+/// neither, as in an empty quoted string at either end, the counting stops
+/// and there is no limit.
+fn is_too_long(email: &str) -> bool {
+    let mut bytes = email.bytes().peekable();
+    let mut count = 0;
+    loop {
+        let after_quote = bytes.next_if_eq(&b'"').is_some();
+        match bytes.next() {
+            Some(b'\\') if bytes.next().is_some_and(|b| b != 0x7f) => {}
+            None | Some(b'"' | b'\\') => return false,
+            // One before an `@` which ends the local part is not a part of it
+            Some(b'@') if !after_quote && count > MAX_LOCAL => return true,
+            Some(_) => {}
+        }
+        bytes.next_if_eq(&b'"');
+        count += 1;
+        if count > MAX_ADDRESS {
+            return true;
+        }
+    }
+}
+
+/// Atoms and quoted strings joined by dots.
+fn is_local(mut local: &str) -> bool {
+    loop {
+        let end = if local.starts_with('"') {
+            quoted_len(local)
+        } else {
+            local.bytes().take_while(|&b| is_atext(b)).count()
+        };
+        if end == 0 {
+            return false;
+        }
+        local = &local[end..];
+        if local.is_empty() {
+            return true;
+        }
+        let Some(rest) = local.strip_prefix('.') else {
+            return false;
+        };
+        local = rest;
+    }
 }
 
 fn is_atext(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b"!#$%&'*+/=?^_`{|}~-".contains(&b)
 }
 
-fn is_dot_atom(s: &str) -> bool {
-    !s.is_empty()
-        && s.split('.')
-            .all(|atom| !atom.is_empty() && atom.bytes().all(is_atext))
-}
-
-fn is_quoted(s: &str) -> bool {
-    let bytes = s.as_bytes();
-    if bytes.len() < 2 || bytes[0] != b'"' || bytes[bytes.len() - 1] != b'"' {
-        return false;
-    }
-    let inner = &bytes[1..bytes.len() - 1];
-    let mut i = 0;
-    while i < inner.len() {
-        match inner[i] {
-            b'\\' => {
-                if !inner.get(i + 1).is_some_and(|b| (0x20..=0x7e).contains(b)) {
-                    return false;
-                }
-                i += 2;
-            }
-            b'"' => return false,
-            b if (0x20..=0x7e).contains(&b) => i += 1,
-            _ => return false,
+/// The length of the quoted string at the start, or 0 if there is none.
+fn quoted_len(s: &str) -> usize {
+    let mut bytes = s.bytes().enumerate().skip(1);
+    while let Some((i, b)) = bytes.next() {
+        match b {
+            b'"' => return i + 1,
+            b'\\' if bytes.next().is_some_and(|(_, b)| b.is_ascii()) => {}
+            b'\\' | b'\0' | b'\t' | b'\n' | b'\r' | b' ' => return 0,
+            b if !b.is_ascii() => return 0,
+            _ => {}
         }
     }
-    true
+    0
 }
 
 fn is_domain(domain: &str) -> bool {
     if let Some(literal) = domain.strip_prefix('[').and_then(|d| d.strip_suffix(']')) {
-        return literal.strip_prefix("IPv6:").map_or_else(
-            || literal.parse::<Ipv4Addr>().is_ok(),
-            |v6| v6.parse::<Ipv6Addr>().is_ok(),
-        );
+        return match literal.split_at_checked(5) {
+            Some((tag, address)) if tag.eq_ignore_ascii_case("IPv6:") => is_ipv6(address),
+            _ => literal.parse::<Ipv4Addr>().is_ok(),
+        };
     }
-    let labels: Vec<&str> = domain.split('.').collect();
-    domain.len() <= 253
-        && labels.len() >= 2
-        && labels.iter().all(|label| {
-            let bytes = label.as_bytes();
-            (1..=63).contains(&bytes.len())
-                && bytes
-                    .iter()
-                    .all(|b| b.is_ascii_alphanumeric() || *b == b'-')
-                && bytes[0] != b'-'
-                && bytes[bytes.len() - 1] != b'-'
-        })
+    domain.rsplit_once('.').is_some_and(|(first, last)| {
+        is_label(last)
+            && last.starts_with(|c: char| c.is_ascii_alphabetic())
+            && first.split('.').all(is_label)
+    })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::is_valid;
+fn is_label(label: &str) -> bool {
+    (1..=63).contains(&label.len())
+        && label
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        && !label.starts_with('-')
+        && !label.ends_with('-')
+}
 
-    #[test]
-    fn validates_as_php() {
-        assert!(is_valid("a@b.co"));
-        assert!(is_valid("a.b+c@d-e.example"));
-        assert!(is_valid("\"a b\"@c.com"));
-        assert!(is_valid("a@[127.0.0.1]"));
-        assert!(!is_valid("a@b"));
-        assert!(!is_valid("a..b@c.com"));
-        assert!(!is_valid("a@-b.com"));
-        assert!(!is_valid("@b.com"));
+/// An IPv6 address, which can end with an IPv4 address.
+fn is_ipv6(address: &str) -> bool {
+    let (groups, expected) = match address.rsplit_once(':') {
+        Some((before, ipv4)) if ipv4.contains('.') => {
+            if ipv4.parse::<Ipv4Addr>().is_err() {
+                return false;
+            }
+            // The second colon of a `::` stays with the groups
+            let groups = if before.ends_with(':') {
+                &address[..=before.len()]
+            } else {
+                before
+            };
+            (groups, 6)
+        }
+        _ => (address, 8),
+    };
+    let count = |groups: &str| {
+        if groups.is_empty() {
+            return Some(0);
+        }
+        groups
+            .split(':')
+            .all(|g| (1..=4).contains(&g.len()) && g.bytes().all(|b| b.is_ascii_hexdigit()))
+            .then(|| groups.split(':').count())
+    };
+    match groups.split_once("::") {
+        Some((before, after)) => count(before)
+            .zip(count(after))
+            .is_some_and(|(before, after)| before + after <= expected - 2),
+        None => count(groups) == Some(expected),
     }
 }

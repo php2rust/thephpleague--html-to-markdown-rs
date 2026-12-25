@@ -19,11 +19,14 @@ they are not intended to be installed in an existing PHP application as
 package substitutes. Supported behavior is limited to each project's
 documented scope.
 
-An unofficial Rust port of [league/html-to-markdown](https://github.com/thephpleague/html-to-markdown) 5.2.7. The upstream revision is pinned in `parity/packages.tsv`; each crate's README lists its contract.
+An unofficial Rust port of [league/html-to-markdown](https://github.com/thephpleague/html-to-markdown) 5.2.7. The upstream revision is pinned in `parity/packages.tsv`; each crate's README lists its contract, and [docs/differences.md](docs/differences.md) the known differences from PHP.
 
-| Crate | Package | Ports |
+| Directory | Crate | Ports |
 |---|---|---|
-| [`crates/html-to-markdown/`](crates/html-to-markdown) | php2rust-html-to-markdown | league/html-to-markdown: HtmlConverterTest (2,053 recorded calls, from PHP 8.4.27, `scripts/record.sh`), CoerceTest, ElementTest, RawHtmlTest, the 34 pathological cases, custom converters (14 recorded cases) and deeply nested HTML (63 recorded documents); moved here with its history from twigphp--Twig-rs, which depends on it by git |
+| [`crates/html-to-markdown/`](crates/html-to-markdown) | php2rs-thephpleague-html-to-markdown | league/html-to-markdown: BinTest, EnvironmentTest, HtmlConverterTest (2,053 recorded calls, from PHP 8.4.27, `scripts/record.sh`), CoerceTest, ElementTest, RawHtmlTest, the 34 pathological cases, custom converters (14 recorded cases) and deeply nested HTML (63 recorded documents); moved here with its history from twigphp--Twig-rs, which depends on it by git |
+
+`old-names/php2rust-html-to-markdown` is the old name of the crate, for
+repositories that still use it.
 
 ## Checks
 

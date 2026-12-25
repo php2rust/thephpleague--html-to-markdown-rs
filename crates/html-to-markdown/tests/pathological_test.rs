@@ -8,9 +8,9 @@
 
 use std::time::Instant;
 
-use php_hash::Output;
-use php_value::{PhpArray, Value};
-use php2rust_html_to_markdown::HtmlConverter;
+use php2rs_compatibility_tools::hash::{self, Output};
+use php2rs_compatibility_tools::value::{PhpArray, Value};
+use php2rs_thephpleague_html_to_markdown::HtmlConverter;
 use rstest::rstest;
 use serde_json::Value as Json;
 
@@ -35,7 +35,7 @@ fn levels(empty: &str, open: &str, close: &str, n: usize) -> String {
 }
 
 fn sha1(data: &[u8]) -> String {
-    let hash = php_hash::hash(b"sha1", data, Output::Hex).unwrap();
+    let hash = hash::hash(b"sha1", data, Output::Hex).unwrap();
     String::from_utf8(hash.as_bytes().to_vec()).unwrap()
 }
 

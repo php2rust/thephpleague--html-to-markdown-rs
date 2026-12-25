@@ -2,7 +2,7 @@
 //!
 //! Upstream: league/html-to-markdown src/Converter/CommentConverter.php
 
-use php_value::Value;
+use php2rs_compatibility_tools::value::Value;
 
 use crate::configuration::Configuration;
 use crate::dom::NodeId;

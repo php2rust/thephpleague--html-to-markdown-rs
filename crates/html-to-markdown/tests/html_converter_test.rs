@@ -2,17 +2,18 @@
 //! method runs each of its recorded `HtmlConverter::convert()` calls, with
 //! what it returned in PHP (`data/html_to_markdown.json`, "converter"; the
 //! recorder checks the assertions of the test itself); the others are ported
-//! as they are. `testInstatiationWithEnvironment` builds an environment
-//! without the default converters, which this port does not offer, and the
-//! `testLibxmlInternalErrors` tests are about a state that only PHP has.
+//! as they are. The `testLibxmlInternalErrors` tests are about a state that
+//! only PHP has.
 //!
 //! Upstream: league/html-to-markdown tests/HtmlConverterTest.php
 
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_html_to_markdown::{ConverterInterface, ElementInterface, HtmlConverter};
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_thephpleague_html_to_markdown::{
+    ConverterInterface, ElementInterface, Environment, HtmlConverter,
+};
 use rstest::rstest;
 
 use crate::{array, bytes, data, error_text};
@@ -603,4 +604,13 @@ fn testLongRunsOfWhitespaceAtTheEndAreTrimmed() {
 #[test]
 fn testCommentsBetweenListItems() {
     assert_html_gives_markdown("testCommentsBetweenListItems");
+}
+
+#[test]
+fn testInstatiationWithEnvironment() {
+    let mut markdown = HtmlConverter::with_environment(Environment::new(&PhpArray::new()));
+    for html in ["<h3>Test</h3>", "<h4>Test</h4>"] {
+        let result = markdown.convert(html.as_bytes()).unwrap();
+        assert_eq!(html, String::from_utf8_lossy(&result));
+    }
 }

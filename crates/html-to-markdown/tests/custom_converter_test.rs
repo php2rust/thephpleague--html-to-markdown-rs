@@ -7,8 +7,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_html_to_markdown::{
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_thephpleague_html_to_markdown::{
     Configuration, ConfigurationAwareInterface, ConverterInterface, ElementInterface,
     HtmlConverter, PreConverterInterface,
 };
@@ -116,7 +116,7 @@ impl ConverterInterface for ParagraphConverter {
         let style = self.config.as_ref().map_or(Value::Null, |c| {
             c.get_option("bold_style", Value::from("?"))
         });
-        let style = php2rust_html_to_markdown::coerce_to_string(&style)?;
+        let style = php2rs_thephpleague_html_to_markdown::coerce_to_string(&style)?;
         Ok(format!(
             "\n\n(p{} {style} {})\n\n",
             self.seen,
