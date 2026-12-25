@@ -1,0 +1,13 @@
+[package]
+name = "php2rust-html-to-markdown"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "The old name of php2rs-thephpleague-html-to-markdown; use that crate instead"
+
+[dependencies]
+php2rs-thephpleague-html-to-markdown = { path = "../../crates/html-to-markdown" }
+
+[lints]
+workspace = true
