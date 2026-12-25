@@ -5,6 +5,7 @@ resolver = "3"
 [workspace.dependencies]
 # DOMDocument::loadHTML(): libxml2 2.9.14's HTML parser, as PHP runs it.
 php-dom-html = { package = "php2rust-dom-html", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
+php-hash = { package = "php2rust-hash", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
 php-pcre = { package = "php2rust-regex", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
 php-value = { package = "php2rust-value", git = "https://github.com/php2rust/compatibility-tools", branch = "main" }
 

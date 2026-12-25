@@ -1,11 +1,15 @@
 <?php
 // league/html-to-markdown vectors (crates/html-to-markdown/tests/data/html_to_markdown.json):
 //
-// - "converter": every assertHtmlGivesMarkdown() call of
-//   tests/HtmlConverterTest.php, run on the pinned checkout: the HTML, the
-//   options, the converters the test adds, the expected Markdown and what
-//   HtmlConverter::convert() returned (or the exception as
-//   "Class: message").
+// - "converter": every HtmlConverter::convert() call of
+//   tests/HtmlConverterTest.php, run on the pinned checkout with each data
+//   set of its providers: the HTML, the options, the converters the test
+//   adds and what convert() returned (or the exception as "Class: message").
+//   A test that fails in PHP stops the recording.
+//
+// Left out, and ported by hand: HTML over 20,000 bytes
+// (provideManySiblings), options set on the converter after it was made, and
+// an environment of one's own.
 //
 // Strings are base64.
 // Output: crates/html-to-markdown/tests/data/html_to_markdown.json
@@ -27,48 +31,134 @@ spl_autoload_register(function (string $class): void {
 namespace PHPUnit\Framework {
 class TestCase
 {
+    private static function check(bool $passes, $expected, $actual): void
+    {
+        if (!$passes) {
+            throw new \LogicException('PHP fails its own test: '.var_export([$expected, $actual], true));
+        }
+    }
+
     public function assertSame($expected, $actual): void
     {
+        self::check($expected === $actual, $expected, $actual);
     }
 
     public function assertEquals($expected, $actual): void
     {
+        self::check($expected == $actual, $expected, $actual);
+    }
+
+    public function assertTrue($actual): void
+    {
+        self::check(true === $actual, true, $actual);
+    }
+
+    public function assertFalse($actual): void
+    {
+        self::check(false === $actual, false, $actual);
+    }
+
+    public function assertLessThan($maximum, $actual): void
+    {
+        self::check($actual < $maximum, $maximum, $actual);
+    }
+
+    public function assertStringContainsString(string $needle, string $haystack): void
+    {
+        self::check(str_contains($haystack, $needle), $needle, $haystack);
+    }
+
+    public function assertStringNotContainsString(string $needle, string $haystack): void
+    {
+        self::check(!str_contains($haystack, $needle), $needle, $haystack);
+    }
+
+    public function assertStringEndsWith(string $suffix, string $string): void
+    {
+        self::check(str_ends_with($string, $suffix), $suffix, $string);
+    }
+
+    public function assertIsString($actual): void
+    {
+        self::check(is_string($actual), 'a string', $actual);
+    }
+
+    public function fail(): never
+    {
+        throw new \LogicException('PHP fails its own test');
+    }
+
+    public function __call(string $name, array $arguments): void
+    {
+        throw new \LogicException("The recorder has no $name()");
     }
 }
 }
 
 namespace League\HTMLToMarkdown\Test {
-// HtmlConverterTest with its private helper made overridable.
-$source = file_get_contents('/work/upstream/league/html-to-markdown/tests/HtmlConverterTest.php');
-$source = str_replace(['private function assertHtmlGivesMarkdown', 'declare(strict_types=1);'], ['protected function assertHtmlGivesMarkdown', ''], $source);
-eval('?>'.$source);
-
-final class RecordingHtmlConverterTest extends HtmlConverterTest
+final class RecordingHtmlConverter extends \League\HTMLToMarkdown\HtmlConverter
 {
-    public array $records = [];
-    public string $test = '';
+    public static array $records = [];
+    public static string $test = '';
+    private ?array $constructed = null;
 
-    protected function assertHtmlGivesMarkdown(string $html, string $expectedMarkdown, array $options = [], array $converters = []): void
+    public function __construct($options = [])
     {
-        $record = [
-            'test' => $this->test,
-            'html' => base64_encode($html),
-            'options' => \typed($options),
-            'converters' => array_map(fn ($c) => $c::class, $converters),
-            'expected' => base64_encode($expectedMarkdown),
-        ];
-        try {
-            $markdown = new \League\HTMLToMarkdown\HtmlConverter($options);
-            foreach ($converters as $converter) {
-                $markdown->getEnvironment()->addConverter($converter);
+        parent::__construct($options);
+        if (\is_array($options)) {
+            $this->constructed = $this->options();
+            $this->record = ['options' => \typed($options)];
+        }
+    }
+
+    private array $record = [];
+
+    // The options, without those which a conversion sets.
+    private function options(): array
+    {
+        $options = (new \ReflectionProperty(\League\HTMLToMarkdown\Configuration::class, 'config'))->getValue($this->getConfig());
+
+        return array_filter($options, fn ($key) => !str_starts_with($key, '__INTERNAL_'), \ARRAY_FILTER_USE_KEY);
+    }
+
+    private function isAsConstructed(): bool
+    {
+        return null !== $this->constructed && $this->constructed == $this->options();
+    }
+
+    public function convert(string $html): string
+    {
+        // The converters which are not the environment's own
+        $converters = [];
+        $environment = \League\HTMLToMarkdown\Environment::createDefaultEnvironment();
+        foreach (['td', 'code', 'blink'] as $tag) {
+            $converter = $this->getEnvironment()->getConverterByTag($tag);
+            if ($converter::class !== $environment->getConverterByTag($tag)::class) {
+                $converters[] = $converter instanceof \League\HTMLToMarkdown\Converter\TableConverter ? $converter::class : 'custom '.$tag;
             }
-            $record['output'] = base64_encode($markdown->convert($html));
+        }
+        $record = ['test' => self::$test, 'html' => base64_encode($html)] + $this->record + ['converters' => $converters];
+        $is_recorded = \strlen($html) <= 20000 && $this->isAsConstructed();
+        try {
+            $markdown = parent::convert($html);
+            $record['output'] = base64_encode($markdown);
+
+            return $markdown;
         } catch (\Throwable $e) {
             $record['error'] = base64_encode(sprintf('%s: %s', $e::class, $e->getMessage()));
+            throw $e;
+        } finally {
+            if ($is_recorded) {
+                self::$records[] = $record;
+            }
         }
-        $this->records[] = $record;
     }
 }
+
+// HtmlConverterTest with the recording converter.
+$source = file_get_contents('/work/upstream/league/html-to-markdown/tests/HtmlConverterTest.php');
+$source = str_replace(['new HtmlConverter(', 'declare(strict_types=1);'], ['new RecordingHtmlConverter(', ''], $source);
+eval('?>'.$source);
 }
 
 namespace {
@@ -104,17 +194,20 @@ function typed($value)
     return ['o', get_debug_type($value)];
 }
 
-$out = ['converter' => []];
-
 // league/html-to-markdown's HtmlConverterTest
-$test = new League\HTMLToMarkdown\Test\RecordingHtmlConverterTest();
-foreach (get_class_methods($test) as $method) {
-    if (str_starts_with($method, 'test')) {
-        $test->test = $method;
-        $test->$method();
+$class = new ReflectionClass(League\HTMLToMarkdown\Test\HtmlConverterTest::class);
+foreach ($class->getMethods() as $method) {
+    // Ported by hand: it needs PHPUnit's stubs.
+    if (!str_starts_with($method->name, 'test') || 'testLeadingNewlineAtTheStartOfACustomTextElement' === $method->name) {
+        continue;
+    }
+    League\HTMLToMarkdown\Test\RecordingHtmlConverter::$test = $method->name;
+    preg_match('/@dataProvider (\w+)/', $method->getDocComment() ?: '', $provider);
+    foreach ($provider ? [$class->name, $provider[1]]() : [[]] as $arguments) {
+        $method->invoke($class->newInstance(), ...array_values($arguments));
     }
 }
-$out['converter'] = $test->records;
+$out = ['converter' => League\HTMLToMarkdown\Test\RecordingHtmlConverter::$records];
 
 echo json_encode($out, \JSON_UNESCAPED_SLASHES | \JSON_PRETTY_PRINT | \JSON_THROW_ON_ERROR), "\n";
 }

@@ -1,28 +1,37 @@
-# league/html-to-markdown at 0b4066eede55c48f38bcee4fb8f0aa85654390fd: upstream file	classes	code lines	status	rust files
-src/Coerce.php	Coerce	24	ported	crates/html-to-markdown/src/lib.rs
-src/Configuration.php	Configuration	46	ported	crates/html-to-markdown/src/lib.rs
+# league/html-to-markdown at 447070ed7dbd13349f13288a859ac634b4304f4e: upstream file	classes	code lines	status	rust files
+src/Backticks.php	Backticks	38	ported	crates/html-to-markdown/src/backticks.rs
+src/Coerce.php	Coerce	24	ported	crates/html-to-markdown/src/configuration.rs
+src/Configuration.php	Configuration	47	ported	crates/html-to-markdown/src/configuration.rs
 src/ConfigurationAwareInterface.php	ConfigurationAwareInterface	6	ported	crates/html-to-markdown/src/interfaces.rs
-src/Converter/BlockquoteConverter.php	BlockquoteConverter	25	ported	crates/html-to-markdown/src/lib.rs
-src/Converter/CodeConverter.php	CodeConverter	43	ported	crates/html-to-markdown/src/lib.rs
-src/Converter/CommentConverter.php	CommentConverter	36	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/BlockquoteConverter.php	BlockquoteConverter	23	ported	crates/html-to-markdown/src/converter/blockquote.rs
+src/Converter/CodeConverter.php	CodeConverter	73	ported	crates/html-to-markdown/src/converter/code.rs
+src/Converter/CommentConverter.php	CommentConverter	41	ported	crates/html-to-markdown/src/converter/comment.rs
 src/Converter/ConverterInterface.php	ConverterInterface	8	ported	crates/html-to-markdown/src/interfaces.rs
-src/Converter/DefaultConverter.php	DefaultConverter	29	ported	crates/html-to-markdown/src/lib.rs
-src/Converter/DivConverter.php	DivConverter	24	ported	crates/html-to-markdown/src/lib.rs
-src/Converter/EmphasisConverter.php	EmphasisConverter	48	ported	crates/html-to-markdown/src/lib.rs
-src/Converter/HardBreakConverter.php	HardBreakConverter	34	ported	crates/html-to-markdown/src/lib.rs
-src/Converter/HeaderConverter.php	HeaderConverter	42	ported	crates/html-to-markdown/src/lib.rs
-src/Converter/HorizontalRuleConverter.php	HorizontalRuleConverter	14	ported	crates/html-to-markdown/src/lib.rs
-src/Converter/ImageConverter.php	ImageConverter	20	ported	crates/html-to-markdown/src/lib.rs
-src/Converter/LinkConverter.php	LinkConverter	56	ported	crates/html-to-markdown/src/lib.rs
-src/Converter/ListBlockConverter.php	ListBlockConverter	14	ported	crates/html-to-markdown/src/lib.rs
-src/Converter/ListItemConverter.php	ListItemConverter	46	ported	crates/html-to-markdown/src/lib.rs
-src/Converter/ParagraphConverter.php	ParagraphConverter	73	ported	crates/html-to-markdown/src/lib.rs
-src/Converter/PreformattedConverter.php	PreformattedConverter	31	ported	crates/html-to-markdown/src/lib.rs
-src/Converter/TableConverter.php	TableConverter	83	ported	crates/html-to-markdown/src/lib.rs
-src/Converter/TextConverter.php	TextConverter	30	ported	crates/html-to-markdown/src/lib.rs
-src/Element.php	Element	174	ported	crates/html-to-markdown/src/lib.rs
+src/Converter/DefaultConverter.php	DefaultConverter	33	ported	crates/html-to-markdown/src/converter/default.rs
+src/Converter/DivConverter.php	DivConverter	25	ported	crates/html-to-markdown/src/converter/default.rs
+src/Converter/EmphasisConverter.php	EmphasisConverter	107	ported	crates/html-to-markdown/src/converter/emphasis.rs
+src/Converter/HardBreakConverter.php	HardBreakConverter	123	ported	crates/html-to-markdown/src/converter/hard_break.rs
+src/Converter/HeaderConverter.php	HeaderConverter	55	ported	crates/html-to-markdown/src/converter/header.rs
+src/Converter/HorizontalRuleConverter.php	HorizontalRuleConverter	14	ported	crates/html-to-markdown/src/converter/mod.rs
+src/Converter/ImageConverter.php	ImageConverter	21	ported	crates/html-to-markdown/src/converter/image.rs
+src/Converter/LinkConverter.php	LinkConverter	71	ported	crates/html-to-markdown/src/converter/link.rs
+src/Converter/ListBlockConverter.php	ListBlockConverter	14	ported	crates/html-to-markdown/src/converter/mod.rs
+src/Converter/ListItemConverter.php	ListItemConverter	64	ported	crates/html-to-markdown/src/converter/list_item.rs
+src/Converter/ParagraphConverter.php	ParagraphConverter	24	ported	crates/html-to-markdown/src/converter/paragraph.rs
+src/Converter/PreformattedConverter.php	PreformattedConverter	57	ported	crates/html-to-markdown/src/converter/preformatted.rs
+src/Converter/TableConverter.php	TableConverter	88	ported	crates/html-to-markdown/src/converter/table.rs
+src/Converter/TextConverter.php	TextConverter	98	ported	crates/html-to-markdown/src/converter/text.rs
+src/Element.php	Element	251	ported	crates/html-to-markdown/src/element.rs
 src/ElementInterface.php	ElementInterface	23	ported	crates/html-to-markdown/src/interfaces.rs
-src/Environment.php	Environment	69	ported	crates/html-to-markdown/src/lib.rs
-src/HtmlConverter.php	HtmlConverter	146	ported	crates/html-to-markdown/src/dom.rs crates/html-to-markdown/src/lib.rs
+src/EmphasisNeighbors.php	EmphasisNeighbors	155	ported	crates/html-to-markdown/src/emphasis_neighbors.rs
+src/Environment.php	Environment	69	ported	crates/html-to-markdown/src/converter/mod.rs crates/html-to-markdown/src/lib.rs
+src/HtmlConverter.php	HtmlConverter	590	ported	crates/html-to-markdown/src/configuration.rs crates/html-to-markdown/src/dom.rs crates/html-to-markdown/src/engine.rs crates/html-to-markdown/src/lib.rs
 src/HtmlConverterInterface.php	HtmlConverterInterface	6	ported	crates/html-to-markdown/src/lib.rs
+src/LineStart.php	LineStart	46	ported	crates/html-to-markdown/src/line_start.rs
+src/LinkSyntax.php	LinkSyntax	35	ported	crates/html-to-markdown/src/link_syntax.rs
+src/NestingLimit.php	NestingLimit	35	ported	crates/html-to-markdown/src/nesting_limit.rs
+src/NoBreakSpaces.php	NoBreakSpaces	29	ported	crates/html-to-markdown/src/no_break_spaces.rs
 src/PreConverterInterface.php	PreConverterInterface	6	ported	crates/html-to-markdown/src/interfaces.rs
+src/PrecedingMarkdown.php	PrecedingMarkdown	113	ported	crates/html-to-markdown/src/preceding_markdown.rs
+src/RawHtml.php	RawHtml	128	ported	crates/html-to-markdown/src/raw_html.rs
+src/SiblingPositionCache.php	SiblingPositionCache	7	ported	crates/html-to-markdown/src/element.rs
