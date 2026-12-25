@@ -4,12 +4,15 @@
 #
 #   scripts/record.sh    crates/html-to-markdown/tests/data/html_to_markdown.json
 #                        (HtmlConverter::convert() for every
-#                        assertHtmlGivesMarkdown() call of HtmlConverterTest)
+#                        call of HtmlConverterTest)
 #                        crates/html-to-markdown/tests/data/custom_converters.json
 #                        (convert() with converters added to the environment)
 #                        crates/html-to-markdown/tests/data/depth.json
 #                        (convert() of documents with 100 to 100,000 open
 #                        elements)
+#                        crates/html-to-markdown/tests/data/pathological.json
+#                        (hashes of convert() for the cases of
+#                        tests/pathological/test.php)
 #
 # Run scripts/fetch-upstream.sh first: the recorder loads the package from
 # upstream/.
@@ -45,5 +48,12 @@ out=crates/html-to-markdown/tests/data/depth.json
 tmp=$(mktemp -p oracle/out)
 docker compose -f oracle/compose.yaml run --rm -T php oracle/recorders/html_to_markdown_depth.php > "$tmp"
 python -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); print(len(d["cases"]), "deeply nested documents")' "$tmp"
+mv "$tmp" "$out"
+echo "written to $out"
+
+out=crates/html-to-markdown/tests/data/pathological.json
+tmp=$(mktemp -p oracle/out)
+docker compose -f oracle/compose.yaml run --rm -T php oracle/recorders/html_to_markdown_pathological.php > "$tmp"
+python -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); print(len(d["cases"]), "pathological cases")' "$tmp"
 mv "$tmp" "$out"
 echo "written to $out"

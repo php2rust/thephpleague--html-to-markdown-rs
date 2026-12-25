@@ -1,4 +1,4 @@
-//! tests/CoerceTest.php of league/html-to-markdown 5.1.1. Names and
+//! tests/CoerceTest.php of league/html-to-markdown 5.2.7. Names and
 //! assertions are PHPUnit's; the test's own object (`__toString()` gives
 //! "some object") is a php-value `StringableObject` here, and the `STDOUT`
 //! case needs a stream resource, which this port's values do not open.

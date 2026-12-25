@@ -1,0 +1,296 @@
+{
+    "cases": [
+        {
+            "name": "Backslashes before a code span",
+            "size": 40000,
+            "options": {},
+            "table": false,
+            "html": "e80860e5cfb47d3cd8e508f84682b8a68a6cd166",
+            "markdown": "7f3ebc9db75c48ece04cbd38cab4a8f38ca93711"
+        },
+        {
+            "name": "Large sibling before a list item",
+            "size": 20000,
+            "options": {},
+            "table": false,
+            "html": "6549b5df6706baa70878cc069afad55d4e53f9a2",
+            "markdown": "b69d29b83c86799dc8a2e21e486345e333bda7f6"
+        },
+        {
+            "name": "Misplaced table cells",
+            "size": 20000,
+            "options": {},
+            "table": true,
+            "html": "dd80228562e53f0035f1907959224c6f6516a2fe",
+            "markdown": "ea456bd5db6a8dd4443c7c352fea5f1c33491a59"
+        },
+        {
+            "name": "Comments before the root element",
+            "size": 20000,
+            "options": {},
+            "table": false,
+            "html": "c9e62a59530c5adfc56ad9693af1a46761938e3a",
+            "markdown": "86f7e437faa5a7fce15d1ddcb9eaeaea377667b8"
+        },
+        {
+            "name": "Processing instructions",
+            "size": 20000,
+            "options": {},
+            "table": false,
+            "html": "c89c5a76c2b1c11b6e2c8b1a18dce5f2a8c73f17",
+            "markdown": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+        },
+        {
+            "name": "Processing instructions around the root element",
+            "size": 20000,
+            "options": {},
+            "table": false,
+            "html": "a1f3fcb12c9dddac9440649e0bd455ebec4a45b8",
+            "markdown": "86f7e437faa5a7fce15d1ddcb9eaeaea377667b8"
+        },
+        {
+            "name": "Repeated root elements",
+            "size": 20000,
+            "options": {},
+            "table": false,
+            "html": "018bd13464a07708c418c5d58a740cd381b01109",
+            "markdown": "0e55d015016dc5166f6c32f99a55cf098f2dfbe7"
+        },
+        {
+            "name": "Repeated bodies",
+            "size": 20000,
+            "options": {},
+            "table": false,
+            "html": "af274e1e49f2faff28db3a5625dba0ffd4b15d06",
+            "markdown": "0e55d015016dc5166f6c32f99a55cf098f2dfbe7"
+        },
+        {
+            "name": "Tildes in text",
+            "size": 40000,
+            "options": {},
+            "table": false,
+            "html": "110a21eb67810a3b0dd0797a0936dfc7f3960d77",
+            "markdown": "f472799e5156004158cd61565aa958ed76c4ff7e"
+        },
+        {
+            "name": "Contents of stripped tags",
+            "size": 20000,
+            "options": {
+                "strip_tags": true
+            },
+            "table": false,
+            "html": "93a90065af6a57d19994ee479e85665d84d3bad8",
+            "markdown": "bee7a0b585f27470f230d9c1d5cd4c7170d364c5"
+        },
+        {
+            "name": "Runs of emphasis broken up by removed ones",
+            "size": 20000,
+            "options": {
+                "remove_nodes": "b"
+            },
+            "table": false,
+            "html": "2aaf68c72a449650eb5966a5225fa4f6df595cac",
+            "markdown": "bbf647ceee7bd73591d6935385a110f840636ed0"
+        },
+        {
+            "name": "Code in emphasis removed from a run",
+            "size": 20000,
+            "options": {
+                "remove_nodes": "b"
+            },
+            "table": false,
+            "html": "649e240f59ac94cdc3ef9d9c74f49e41362c0126",
+            "markdown": "bbf647ceee7bd73591d6935385a110f840636ed0"
+        },
+        {
+            "name": "Whitespace in a preserved comment",
+            "size": 400000,
+            "options": {
+                "preserve_comments": true
+            },
+            "table": false,
+            "html": "4745701215dc2d1bffd0e2283ff55f97bbfd1ad1",
+            "markdown": "0a2849685cd13f4a013dc406f7f948bbf6fd2ffe"
+        },
+        {
+            "name": "Backslashes before a pipe in a table cell, without the PCRE JIT",
+            "size": 40000,
+            "options": {},
+            "table": true,
+            "html": "f101ca8632818482050ff4084208fb5bb2c0d687",
+            "markdown": "934d634220905c49fa3c9b48fdedefadcfe9f112"
+        },
+        {
+            "name": "Breaks in emphasis",
+            "size": 20000,
+            "options": {},
+            "table": false,
+            "html": "24dae4da096730ecb40457ef430904279f5bd1c2",
+            "markdown": "c97efa343e62054d7503e39ed0b97c2d4ac0e49e"
+        },
+        {
+            "name": "Breaks in emphasis, each inside of a stripped tag",
+            "size": 20000,
+            "options": {
+                "strip_tags": true
+            },
+            "table": false,
+            "html": "5aeae1a8ac96e66bd757955c5916da0cbd58866a",
+            "markdown": "0f04c863d863ef650197a1a28478f24e7264a042"
+        },
+        {
+            "name": "Breaks in emphasis, each inside of a removed node",
+            "size": 20000,
+            "options": {
+                "remove_nodes": "span"
+            },
+            "table": false,
+            "html": "5ed8250a0b49007c10c896af0184e1defa9df60b",
+            "markdown": "d5830571ff920ce5f6b04db3adc24d3d2d354192"
+        },
+        {
+            "name": "Breaks in emphasis after empty siblings at every level",
+            "size": 800,
+            "options": {
+                "strip_tags": true
+            },
+            "table": false,
+            "html": "d08f46a0c72108af52aa4605905e8802c560782d",
+            "markdown": "dc8b38c0d2a16b59d79f5c47eec571c6fa48f77a"
+        },
+        {
+            "name": "Removed code spans",
+            "size": 10000,
+            "options": {
+                "remove_nodes": "b"
+            },
+            "table": false,
+            "html": "9629af22c5a27f432f02aa0bc33252162c08fd0c",
+            "markdown": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+        },
+        {
+            "name": "Comments in captions",
+            "size": 10000,
+            "options": {
+                "preserve_comments": true
+            },
+            "table": true,
+            "html": "c493655f25eb2041c7d8bd9716fb38229271c939",
+            "markdown": "ebd5cf9bd9dece452f9e3992a4d60ec3b5810f37"
+        },
+        {
+            "name": "Empty paragraphs at every level of stripped tags",
+            "size": 24,
+            "options": {
+                "strip_tags": true
+            },
+            "table": false,
+            "html": "d69b9577cadba188221c867eb4a98ff3de8301cd",
+            "markdown": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+        },
+        {
+            "name": "Empty lists at every level",
+            "size": 24,
+            "options": {},
+            "table": false,
+            "html": "8fa6b12a2ed0e76573cfab2e4d1350806da29b20",
+            "markdown": "372eab8d1b0bca7e01eaa57aa0bdcdc627ddb2d3"
+        },
+        {
+            "name": "Empty lists at every level of a list item",
+            "size": 24,
+            "options": {},
+            "table": false,
+            "html": "69313ad41130e49f0b9ce3ed59d9f0f6ea612348",
+            "markdown": "5e77450fdec251f53d7cd0876134eaedc3cd33d6"
+        },
+        {
+            "name": "Empty lists after a large sibling in a list item",
+            "size": 20000,
+            "options": {},
+            "table": false,
+            "html": "6063bbe139b77477b4ea980743ba85e66699f240",
+            "markdown": "76bdb1828cb80fdf9359a7f2bac3485a9e856e85"
+        },
+        {
+            "name": "Whitespace between list items",
+            "size": 10000,
+            "options": {},
+            "table": false,
+            "html": "1d24cb1697dc3eb7ed8950e05f5df51aaae98998",
+            "markdown": "da32d74b1eb63ec9af7d8f8fd6e260e08f72b459"
+        },
+        {
+            "name": "Breaks at the end of emphasis, without the PCRE JIT",
+            "size": 100000,
+            "options": {},
+            "table": false,
+            "html": "ee7f19fbe774272e79a16be3fb7718baac5925cc",
+            "markdown": "1792ea99e515fe96c00526b71c3aea2cf3095f94"
+        },
+        {
+            "name": "Nested headings",
+            "size": 20000,
+            "options": {},
+            "table": false,
+            "html": "5e064def55a55d79daa25e1d7f5bee0895ec7249",
+            "markdown": "dc5b9d6852a8d17bc9c9d98717da6631da88846b"
+        },
+        {
+            "name": "Long text in nested headings",
+            "size": 20000,
+            "options": {},
+            "table": false,
+            "html": "12873126efdb1b892b3cde37d528846b1c4ea73d",
+            "markdown": "b8445bdee622c217de93a030596f9dee459beede"
+        },
+        {
+            "name": "Headings nested through table cells",
+            "size": 20000,
+            "options": {},
+            "table": true,
+            "html": "8da4b18d191260f137f00c287b37ee2c3f017312",
+            "markdown": "fd5253d75b0d454acf9fbc947015bb9469b7f93b"
+        },
+        {
+            "name": "Lines in nested blockquotes",
+            "size": 20000,
+            "options": {},
+            "table": false,
+            "html": "a612487701a7748279b639e100519a4b73c91764",
+            "markdown": "0b983c5cf8b394f83864946056c4a3b5118fb55c"
+        },
+        {
+            "name": "Lines in nested blockquotes, without the PCRE JIT",
+            "size": 20000,
+            "options": {},
+            "table": false,
+            "html": "e354f5ee4847e8db9bd5a35d478ad1d0e674ffb3",
+            "markdown": "94cb33d9d49b8f8c183543e88f37d663cb2f9efb"
+        },
+        {
+            "name": "Lines in nested lists",
+            "size": 20000,
+            "options": {},
+            "table": false,
+            "html": "acbe504dc7a9127f45658b1a0c9c854c80d57951",
+            "markdown": "f4a514270f8a591709de540a6f1418b39cb4eb4e"
+        },
+        {
+            "name": "Lines in nested lists with long markers",
+            "size": 10000,
+            "options": {},
+            "table": false,
+            "html": "553cd8f0647ebdaa546f766eaa3329e1959cd0ad",
+            "markdown": "79a8fb60e9f25f0277b016d71847c4bc3c7ae37a"
+        },
+        {
+            "name": "No-break spaces at the end of nested blockquotes",
+            "size": 80000,
+            "options": {},
+            "table": false,
+            "html": "e6c25cb1e8c3ace2a4663ccf5c4163ead2e5d0ed",
+            "markdown": "35fcf2dfb8b5374f144428bc42305dd51ae017ff"
+        }
+    ]
+}

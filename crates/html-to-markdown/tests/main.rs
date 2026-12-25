@@ -14,6 +14,7 @@ mod coerce_test;
 mod custom_converter_test;
 mod depth_test;
 mod html_converter_test;
+mod pathological_test;
 
 use php_value::{Key, PhpArray, PhpString, Thrown, Value, base64};
 use serde_json::Value as Json;

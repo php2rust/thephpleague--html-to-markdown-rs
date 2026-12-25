@@ -19,11 +19,11 @@ they are not intended to be installed in an existing PHP application as
 package substitutes. Supported behavior is limited to each project's
 documented scope.
 
-An unofficial Rust port of [league/html-to-markdown](https://github.com/thephpleague/html-to-markdown) 5.1.1. The upstream revision is pinned in `parity/packages.tsv`; each crate's README lists its contract.
+An unofficial Rust port of [league/html-to-markdown](https://github.com/thephpleague/html-to-markdown) 5.2.7. The upstream revision is pinned in `parity/packages.tsv`; each crate's README lists its contract.
 
 | Crate | Package | Ports |
 |---|---|---|
-| [`crates/html-to-markdown/`](crates/html-to-markdown) | php2rust-html-to-markdown | league/html-to-markdown: HtmlConverterTest (199 recorded calls, from PHP 8.4.27, `scripts/record.sh`), CoerceTest, custom converters (14 recorded cases) and deeply nested HTML (63 recorded documents); moved here with its history from twigphp--Twig-rs, which depends on it by git |
+| [`crates/html-to-markdown/`](crates/html-to-markdown) | php2rust-html-to-markdown | league/html-to-markdown: HtmlConverterTest (2,053 recorded calls, from PHP 8.4.27, `scripts/record.sh`), CoerceTest, ElementTest, RawHtmlTest, the 34 pathological cases, custom converters (14 recorded cases) and deeply nested HTML (63 recorded documents); moved here with its history from twigphp--Twig-rs, which depends on it by git |
 
 ## Checks
 
