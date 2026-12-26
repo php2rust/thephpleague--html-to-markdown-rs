@@ -5,8 +5,8 @@ This is the complete list of the known differences between
 reason, and the test that fixes the behaviour of the port. "None" in the last column means that
 no test covers the difference.
 
-Review: tests and source compared with the PHP source on 2026-12-25. Not yet approved by the
-owner.
+Review: tests and source compared with the PHP source on 2026-12-25. Approved by
+the owner on 2026-12-26.
 
 | No. | In PHP | In this port | Reason | Test |
 |---|---|---|---|---|
