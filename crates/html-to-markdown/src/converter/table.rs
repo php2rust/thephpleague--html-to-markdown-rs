@@ -76,7 +76,12 @@ impl Engine<'_> {
                         _ => "---",
                     });
                 }
-                let escape = self.config.string("table_pipe_escape", "\\|")?;
+                let mut escape = self.config.string("table_pipe_escape", "\\|")?;
+                // Without anything in its place, what is around the pipe
+                // would be joined, such as two backticks into a longer run
+                if escape.is_empty() {
+                    escape.push(' ');
+                }
                 let cell = escape_pipes(&value.replace('\n', " "), &escape);
                 format!("| {} ", no_break_spaces::trim(&cell))
             }

@@ -1,5 +1,5 @@
 //! The cases of tests/pathological/test.php of league/html-to-markdown
-//! 5.2.7: HTML whose conversion once took time or memory out of proportion to
+//! 5.2.8: HTML whose conversion once took time or memory out of proportion to
 //! its size. Each runs at the second of its three sizes; the Markdown is the
 //! one of PHP (`data/pathological.json`,
 //! `oracle/recorders/html_to_markdown_pathological.php`).
@@ -32,6 +32,17 @@ fn p(content: &str) -> String {
 /// 200 levels, each with `$n` empty elements before it.
 fn levels(empty: &str, open: &str, close: &str, n: usize) -> String {
     nest(&(r(empty, n) + open), "", close, 200)
+}
+
+/// The elements at the ends of a binary tree of tags with at least `$n`.
+fn tree(element: &str, n: usize) -> String {
+    let mut tree = element.to_owned();
+    let mut i = 1;
+    while i < n {
+        tree = format!("<u>{tree}</u><u>{tree}</u>");
+        i *= 2;
+    }
+    tree
 }
 
 fn sha1(data: &[u8]) -> String {
@@ -77,10 +88,42 @@ fn sha1(data: &[u8]) -> String {
 #[case("Lines in nested lists", |n| nest("<ul><li>", &(r("a<br>", n) + "b"), "</li></ul>", 120))]
 #[case("Lines in nested lists with long markers", |n| nest("<ol start=\"999999999\"><li>a", &format!("<pre>a{}b</pre>", r("\n", n)), "</li></ol>", 120))]
 #[case("No-break spaces at the end of nested blockquotes", |n| nest("<blockquote>", &format!("a{}", r("\u{A0}", n)), "</blockquote>", 240))]
+#[case("Slashes in the URL of a link", |n| {
+    let url = format!("https://example.com{}", r("/a", n));
+    p(&format!("<a href=\"{url}\">{url}</a>"))
+})]
+#[case("Exclamation marks before links inside of raw HTML", |n| format!("<div>{}</div>", r("\\<i></i>!<a href=\"https://example.com/\">https://example.com/</a>", n)))]
+#[case("Tables inside of nested tables", |n| r("<table>", 150) + &r("<table><span></span></table>", n))]
+#[case("Line separators in a style", |n| p(&format!("a <style>{}</style>", r("\u{2028}", n))))]
+#[case("Exclamation marks before links, each inside of a removed node", |n| p(&r("<span>!<a href=\"u\">x</a></span>", n)))]
+#[case("Exclamation marks before links, each at the start of a stripped tag after whitespace", |n| format!("<div>{}</div>", r("<i> </i><span>!<a href=\"u\">x</a></span>", n)))]
+#[case("Stripped placeholder links inside of removed elements", |n| p(&r("<span><a><h3></h3><code>x</code></a></span>", n)))]
+#[case("Dashes on a line of their own inside of nested tags", |n| r("<span>", 200) + "a<br>" + &r("<b></b>:", n) + &r("<br>-<u></u>-", n))]
+#[case("Removed elements after a large sibling", |n| format!("<div>{}{}</div>", r("x", 100 * n), tree("<s><code>x</code>\n:<hr></s>", n)))]
+#[case("Empty lists after a large sibling and other empty lists", |n| format!("<ul><li>{} {}</li></ul>", r("x", 100 * n), tree("<ul><b></b></ul>", n)))]
+#[case("Code after more than one of the same large sibling", |n| {
+    let mut tree = "<noembed><u></u><code>a</code></noembed>".to_owned();
+    while tree.len() < 2 * n {
+        tree = format!("<noembed>{tree}{tree}<u></u></noembed>");
+    }
+    format!("<div>{}{tree}", r(&format!("<u>{}", r("\\", n)), 2))
+})]
+#[case("Nested code after a URL", |n| "http://".to_owned() + &nest("<code>", "&lt;b&gt;", "</code>", n))]
+#[case("Nested code with text at each level", |n| nest("a<code>", "b", "</code>", n))]
+#[case("Runs of backticks of many different lengths in code", |n| {
+    let mut code = r("` ", n / 4);
+    for i in (1..).take_while(|i| i * i < n) {
+        code += " ";
+        code += &r("`", i);
+    }
+    format!("<code>{code}</code>")
+})]
+#[case("Empty lists after a large sibling which grows when escaped", |n: usize| format!("<ul><li>{} {}</li></ul>", r("~", 4 * n), tree("<ul><b></b></ul>", n.div_ceil(180))))]
+#[case("Comments in captions after a large sibling", |n| format!("<div>{}\\<b></b>\\{}</div>", r("x", 100 * n), tree("<caption><!--x--></caption>", n)))]
 fn pathological_case(#[case] name: &str, #[case] input: fn(usize) -> String) {
     let data: Json = serde_json::from_str(include_str!("data/pathological.json")).unwrap();
     let cases = data["cases"].as_array().unwrap();
-    assert_eq!(34, cases.len());
+    assert_eq!(50, cases.len());
     let case = cases.iter().find(|c| c["name"] == name).unwrap();
     let html = input(usize::try_from(case["size"].as_u64().unwrap()).unwrap());
     assert_eq!(case["html"], sha1(html.as_bytes()), "the HTML is PHP's");

@@ -21,6 +21,16 @@ pub struct ElementRef {
     pub previous: Option<NodeId>,
 }
 
+/// A `!` before a link, where nothing but whitespace and then backslashes was
+/// output before it, so that any before the parent may count as well.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ExclamationMark {
+    /// How many backslashes there are now.
+    pub backslashes: usize,
+    /// Whether one of them was added.
+    pub is_added: bool,
+}
+
 /// `isBlock()`'s names.
 fn is_block(tag: &str) -> bool {
     matches!(
@@ -114,10 +124,7 @@ impl Dom {
     /// sibling, nearest first.
     pub fn preceding_sibling_values(&self, id: NodeId) -> impl Iterator<Item = &str> {
         self.preceding_siblings(id)
-            .filter_map(|sibling| match self.kind(sibling) {
-                Kind::Text(text) => Some(text.as_str()),
-                _ => None,
-            })
+            .filter_map(|sibling| self.end_of_text(sibling))
     }
 
     pub fn attributes(&self, id: NodeId) -> &[(String, String)] {
@@ -214,6 +221,70 @@ impl Dom {
         self.ancestors(id)
             .filter(|&ancestor| self.parent(ancestor).is_some() && self.tag_name(ancestor) == "li")
             .count()
+    }
+
+    /// `escapePrecedingExclamationMark($mightNotBeParsed)`: escapes a `!` at
+    /// the end of what was output for the nearest earlier sibling with any
+    /// output, unless it is escaped already.
+    ///
+    /// `might_not_be_parsed` is whether this might be where Markdown is not
+    /// parsed, so that a backslash could show.
+    pub fn escape_preceding_exclamation_mark(
+        &mut self,
+        id: NodeId,
+        might_not_be_parsed: bool,
+    ) -> Option<ExclamationMark> {
+        let sibling = self
+            .preceding_siblings(id)
+            .take_while(|&sibling| self.converted_text(sibling).is_some())
+            .find(|&sibling| self.converted_text(sibling) != Some(""))?;
+        let before = self.converted_text(sibling)?.strip_suffix('!')?;
+        let (backslashes, is_at_start) = self.count_backslashes_before(sibling, before);
+        let is_added = backslashes % 2 == 0;
+        if is_added {
+            let escaped = if might_not_be_parsed { "&#33;" } else { "\\!" };
+            let text = before.to_owned() + escaped;
+            self.set_text(sibling, text);
+        }
+        (is_at_start && !might_not_be_parsed).then(|| ExclamationMark {
+            backslashes: backslashes + usize::from(is_added),
+            is_added,
+        })
+    }
+
+    /// `countPrecedingBackslashes()`: how many backslashes end what was
+    /// output for the earlier siblings, and whether nothing but whitespace,
+    /// which the parent might trim, was output before them.
+    pub fn count_preceding_backslashes(&self, id: NodeId) -> (usize, bool) {
+        self.count_backslashes_before(id, "")
+    }
+
+    /// Only a whole run of backslashes says whether the last one is itself
+    /// escaped, and it can span several siblings.
+    fn count_backslashes_before(&self, id: NodeId, markdown: &str) -> (usize, bool) {
+        let mut backslashes = 0;
+        let mut is_counting = true;
+        let mut markdown = markdown;
+        let mut node = id;
+        loop {
+            if is_counting {
+                let trimmed = markdown.trim_end_matches('\\');
+                backslashes += markdown.len() - trimmed.len();
+                markdown = trimmed;
+                is_counting = markdown.is_empty();
+            }
+            if !trim(markdown).is_empty() {
+                return (backslashes, false);
+            }
+            let Some(previous) = self.previous_sibling(node) else {
+                return (backslashes, true);
+            };
+            let Some(text) = self.converted_text(previous) else {
+                return (backslashes, false);
+            };
+            node = previous;
+            markdown = text;
+        }
     }
 
     // C14N()

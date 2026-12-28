@@ -3,6 +3,13 @@
 //!
 //! Upstream: none
 
+use std::sync::LazyLock;
+
+use php_pcre::{Pcre, PcreError};
+use php_value::Thrown;
+
+use crate::pattern;
+
 /// `trim()`'s default characters.
 pub const fn is_php_space(b: u8) -> bool {
     matches!(b, b' ' | b'\t' | b'\n' | b'\r' | b'\0' | 0x0b)
@@ -48,17 +55,13 @@ pub fn split_lines(s: &str) -> Vec<&str> {
     let mut rest = s;
     while let Some(end) = rest.find(['\r', '\n']) {
         lines.push(&rest[..end]);
-        rest = after_line_break(&rest[end..]);
+        let line_break = &rest[end..];
+        rest = line_break
+            .strip_prefix("\r\n")
+            .unwrap_or_else(|| &line_break[1..]);
     }
     lines.push(rest);
     lines
-}
-
-/// The text without the line break (`\r\n|\r|\n`) it starts with.
-pub fn after_line_break(s: &str) -> &str {
-    s.strip_prefix("\r\n")
-        .or_else(|| s.strip_prefix(['\r', '\n']))
-        .unwrap_or(s)
 }
 
 /// Each run of the characters replaced by one `replacement`.
@@ -74,6 +77,19 @@ pub fn replace_runs(s: &str, replacement: char, matches: impl Fn(char) -> bool) 
         in_run = matches(c);
     }
     out
+}
+
+static LETTER_OR_NUMBER: LazyLock<Result<Pcre, PcreError>> =
+    LazyLock::new(|| Pcre::new(b"/[\\p{L}\\p{N}]/u"));
+
+/// `[\p{L}\p{N}]`.
+pub fn is_letter_or_number(c: char) -> Result<bool, Thrown> {
+    if c.is_ascii() {
+        return Ok(c.is_ascii_alphanumeric());
+    }
+    pattern(&LETTER_OR_NUMBER)?
+        .is_match(c.encode_utf8(&mut [0; 4]).as_bytes())
+        .map_err(|e| Thrown::new("LogicException", e.0, 0))
 }
 
 #[cfg(test)]

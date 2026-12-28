@@ -9,8 +9,8 @@ use crate::dom::NodeId;
 use crate::element::ElementRef;
 use crate::emphasis_neighbors::EmphasisNeighbors;
 use crate::engine::Engine;
-use crate::no_break_spaces;
-use crate::text::is_space;
+use crate::text::{is_space, trim};
+use crate::{line_start, no_break_spaces};
 
 pub const TAGS: &[&str] = &["em", "i", "strong", "b"];
 
@@ -87,8 +87,24 @@ impl Engine<'_> {
         if !self.config.truthy("strip_tags")
             && !EmphasisNeighbors::allow_delimiters(self, id, (leading, content, trailing), &style)?
         {
-            return Ok(format!("{prefix}<{tag}>{content}</{tag}>{suffix}"));
+            // Alone on the first line of a paragraph, the tag would start an
+            // HTML block. Some parsers count these as whitespace after it,
+            // depending on the language they are written in.
+            let rest = content
+                .trim_start_matches(|c| is_space(c) || matches!(c, '\0'..='\x1F' | '\u{FEFF}'));
+            let blank = &content[..content.len() - rest.len()];
+            if rest.is_empty() {
+                return Ok(format!("{prefix}{blank}{suffix}"));
+            }
+            return Ok(format!("{prefix}{blank}<{tag}>{rest}</{tag}>{suffix}"));
         }
+        let suffix = if trim(&style).is_empty()
+            && line_start::ends_in_dashes(&format!("{content}{trailing}"))
+        {
+            "\n\n".to_owned()
+        } else {
+            suffix
+        };
         Ok(format!("{prefix}{style}{content}{style}{suffix}"))
     }
 

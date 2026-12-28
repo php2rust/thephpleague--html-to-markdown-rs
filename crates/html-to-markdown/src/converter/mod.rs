@@ -25,59 +25,132 @@ use crate::engine::Engine;
 use crate::interfaces::SharedConverter;
 use crate::poisoned;
 
+/// The converters of this crate.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BuiltInConverter {
+    /// `BlockquoteConverter`: `<blockquote>`.
+    Blockquote,
+    /// `CodeConverter`: `<code>`.
+    Code,
+    /// `CommentConverter`: comments.
+    Comment,
+    /// `DefaultConverter`: everything without a converter of its own.
+    Default,
+    /// `DivConverter`: `<div>`.
+    Div,
+    /// `EmphasisConverter`: `<b>`, `<em>`, `<i>` and `<strong>`.
+    Emphasis,
+    /// `HardBreakConverter`: `<br>`.
+    HardBreak,
+    /// `HeaderConverter`: `<h1>` to `<h6>`.
+    Header,
+    /// `HorizontalRuleConverter`: `<hr>`.
+    HorizontalRule,
+    /// `ImageConverter`: `<img>`.
+    Image,
+    /// `LinkConverter`: `<a>`.
+    Link,
+    /// `ListBlockConverter`: `<ol>` and `<ul>`.
+    ListBlock,
+    /// `ListItemConverter`: `<li>`.
+    ListItem,
+    /// `ParagraphConverter`: `<p>`.
+    Paragraph,
+    /// `PreformattedConverter`: `<pre>`.
+    Preformatted,
+    /// `TableConverter`: tables, which the default environment has no converter for.
+    Table,
+    /// `TextConverter`: text.
+    Text,
+}
+
+/// Those of the default environment, in the order PHP adds them.
+pub const DEFAULT_ENVIRONMENT: &[BuiltInConverter] = &[
+    BuiltInConverter::Default,
+    BuiltInConverter::Blockquote,
+    BuiltInConverter::Code,
+    BuiltInConverter::Comment,
+    BuiltInConverter::Div,
+    BuiltInConverter::Emphasis,
+    BuiltInConverter::HardBreak,
+    BuiltInConverter::Header,
+    BuiltInConverter::HorizontalRule,
+    BuiltInConverter::Image,
+    BuiltInConverter::Link,
+    BuiltInConverter::ListBlock,
+    BuiltInConverter::ListItem,
+    BuiltInConverter::Paragraph,
+    BuiltInConverter::Preformatted,
+    BuiltInConverter::Text,
+];
+
+impl BuiltInConverter {
+    /// `getSupportedTags()`.
+    pub const fn supported_tags(self) -> &'static [&'static str] {
+        match self {
+            Self::Blockquote => &["blockquote"],
+            Self::Code => &["code"],
+            Self::Comment => &["#comment"],
+            Self::Default => &[DEFAULT_CONVERTER],
+            Self::Div => &["div"],
+            Self::Emphasis => emphasis::TAGS,
+            Self::HardBreak => &["br"],
+            Self::Header => &["h1", "h2", "h3", "h4", "h5", "h6"],
+            Self::HorizontalRule => &["hr"],
+            Self::Image => &["img"],
+            Self::Link => &["a"],
+            Self::ListBlock => &["ol", "ul"],
+            Self::ListItem => &["li"],
+            Self::Paragraph => &["p"],
+            Self::Preformatted => &["pre"],
+            Self::Table => table::TAGS,
+            Self::Text => &["#text"],
+        }
+    }
+}
+
+/// `DefaultConverter::DEFAULT_CONVERTER`.
+pub const DEFAULT_CONVERTER: &str = "_default";
+
 /// The converter of a tag: `getConverterByTag($tag)`.
 #[derive(Clone, Copy)]
 pub enum Converter<'a> {
-    Blockquote,
-    Code,
-    Comment,
-    Default,
-    Div,
-    Emphasis,
-    HardBreak,
-    Header,
-    HorizontalRule,
-    Image,
-    Link,
-    ListBlock,
-    ListItem,
-    Paragraph,
-    Preformatted,
-    Table,
-    Text,
-    /// One added with `addConverter()`.
-    Added(&'a SharedConverter),
+    BuiltIn(BuiltInConverter),
+    /// One added with `addConverter()`, and the built-in converter which it
+    /// extends.
+    Added(&'a SharedConverter, Option<BuiltInConverter>),
 }
 
 impl Converter<'_> {
-    /// The converter of the default environment, with `TableConverter` when
-    /// `tables` is set; there is none for the tags left to
-    /// `DefaultConverter`.
-    pub fn built_in(tag: &str, tables: bool) -> Option<Self> {
-        Some(match tag {
-            "blockquote" => Self::Blockquote,
-            "code" => Self::Code,
-            "#comment" => Self::Comment,
-            "div" => Self::Div,
-            "em" | "i" | "strong" | "b" => Self::Emphasis,
-            "br" => Self::HardBreak,
-            "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => Self::Header,
-            "hr" => Self::HorizontalRule,
-            "img" => Self::Image,
-            "a" => Self::Link,
-            "ol" | "ul" => Self::ListBlock,
-            "li" => Self::ListItem,
-            "p" => Self::Paragraph,
-            "pre" => Self::Preformatted,
-            "#text" => Self::Text,
-            tag if tables && table::TAGS.contains(&tag) => Self::Table,
-            _ => return None,
-        })
+    /// `$converter instanceof $class`.
+    pub fn is(self, class: BuiltInConverter) -> bool {
+        match self {
+            Self::BuiltIn(converter) => converter == class,
+            Self::Added(_, parent) => parent == Some(class),
+        }
     }
 
     /// `$converter instanceof DefaultConverter`.
-    pub const fn is_default(self) -> bool {
-        matches!(self, Self::Default)
+    pub fn is_default(self) -> bool {
+        self.is(BuiltInConverter::Default)
+    }
+
+    /// `isBundled($converter)`.
+    pub const fn is_bundled(self) -> bool {
+        matches!(self, Self::BuiltIn(_))
+    }
+
+    /// Whether the converter's elements have no children in HTML. libxml
+    /// leaves out the prefix of a tag such as `<x:br>`, which can have some.
+    pub const fn ignores_children(self) -> bool {
+        matches!(
+            self,
+            Self::BuiltIn(
+                BuiltInConverter::HardBreak
+                    | BuiltInConverter::HorizontalRule
+                    | BuiltInConverter::Image
+            )
+        )
     }
 }
 
@@ -89,15 +162,15 @@ impl Engine<'_> {
         element: ElementRef,
     ) -> Result<(), Thrown> {
         match converter {
-            Converter::Emphasis => self.emphasis_pre_convert(element),
-            Converter::Table => self.table_pre_convert(element),
-            Converter::Added(converter) => {
+            Converter::BuiltIn(BuiltInConverter::Emphasis) => self.emphasis_pre_convert(element),
+            Converter::BuiltIn(BuiltInConverter::Table) => self.table_pre_convert(element),
+            Converter::Added(converter, _) => {
                 let mut converter = converter.lock().map_err(|_| poisoned())?;
                 if let Some(pre_converter) = converter.as_pre_converter() {
                     pre_converter.pre_convert(&Element::new(&self.dom, element));
                 }
             }
-            _ => {}
+            Converter::BuiltIn(_) => {}
         }
         Ok(())
     }
@@ -108,29 +181,34 @@ impl Engine<'_> {
         converter: Converter<'_>,
         element: ElementRef,
     ) -> Result<String, Thrown> {
+        let converter = match converter {
+            Converter::BuiltIn(converter) => converter,
+            Converter::Added(converter, _) => {
+                return converter
+                    .lock()
+                    .map_err(|_| poisoned())?
+                    .convert(&Element::new(&self.dom, element));
+            }
+        };
         let id = element.id;
         match converter {
-            Converter::Blockquote => Ok(self.blockquote(id)),
-            Converter::Code => Ok(self.code(id)),
-            Converter::Comment => Ok(self.comment(id)),
-            Converter::Default => self.default(element),
-            Converter::Div => Ok(self.div(id)),
-            Converter::Emphasis => self.emphasis(id),
-            Converter::HardBreak => Ok(self.hard_break(id)),
-            Converter::Header => Ok(self.header(id)),
-            Converter::HorizontalRule => Ok("---\n\n".to_owned()),
-            Converter::Image => Ok(self.image(id)),
-            Converter::Link => Ok(self.link(id)),
-            Converter::ListBlock => Ok(self.dom.value(id).into_owned() + "\n"),
-            Converter::ListItem => self.list_item(id),
-            Converter::Paragraph => Ok(self.paragraph(id)),
-            Converter::Preformatted => Ok(self.preformatted(id)),
-            Converter::Table => self.table(id),
-            Converter::Text => self.text(element),
-            Converter::Added(converter) => converter
-                .lock()
-                .map_err(|_| poisoned())?
-                .convert(&Element::new(&self.dom, element)),
+            BuiltInConverter::Blockquote => Ok(self.blockquote(id)),
+            BuiltInConverter::Code => self.code(id),
+            BuiltInConverter::Comment => Ok(self.comment(id)),
+            BuiltInConverter::Default => self.default(element),
+            BuiltInConverter::Div => Ok(self.div(id)),
+            BuiltInConverter::Emphasis => self.emphasis(id),
+            BuiltInConverter::HardBreak => Ok(self.hard_break(id)),
+            BuiltInConverter::Header => Ok(self.header(id)),
+            BuiltInConverter::HorizontalRule => Ok("---\n\n".to_owned()),
+            BuiltInConverter::Image => Ok(self.image(id)),
+            BuiltInConverter::Link => Ok(self.link(id)),
+            BuiltInConverter::ListBlock => Ok(self.dom.value(id).into_owned() + "\n"),
+            BuiltInConverter::ListItem => self.list_item(id),
+            BuiltInConverter::Paragraph => Ok(self.paragraph(id)),
+            BuiltInConverter::Preformatted => Ok(self.preformatted(id)),
+            BuiltInConverter::Table => self.table(id),
+            BuiltInConverter::Text => self.text(element),
         }
     }
 }

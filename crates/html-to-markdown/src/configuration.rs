@@ -41,6 +41,13 @@ pub struct Configuration {
 }
 
 impl Configuration {
+    /// `new Configuration($config)`.
+    pub(crate) fn new(options: &PhpArray) -> Self {
+        Self {
+            config: options.clone(),
+        }
+    }
+
     /// The defaults with these options over them.
     pub(crate) fn with_defaults(options: &PhpArray) -> Self {
         let mut config = defaults();

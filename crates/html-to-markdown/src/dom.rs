@@ -14,6 +14,8 @@ use std::iter;
 
 use php_dom_html::{self as html, Kind as HtmlKind, LoadError};
 
+use crate::{encodings, preceding_markdown};
+
 /// A node id: the index in the document's nodes.
 pub type NodeId = usize;
 
@@ -49,6 +51,8 @@ struct Node {
     /// `SiblingPositionCache` of the node's children: one that was already
     /// converted, and its position.
     counted: Cell<Option<(NodeId, i64)>>,
+    /// For long text, all of it that matters to what comes after.
+    shortened: Option<String>,
 }
 
 /// The document.
@@ -69,12 +73,9 @@ impl Dom {
     ///
     /// # Errors
     ///
-    /// php2rust-dom-html's refusal: a `<meta>` charset libxml would decode
-    /// with iconv, in front of non-ASCII bytes.
+    /// php2rust-dom-html's, for an empty document.
     pub fn parse(source: &[u8]) -> Result<Self, LoadError> {
-        let mut input = b"<?xml encoding=\"UTF-8\">".to_vec();
-        input.extend_from_slice(source);
-        let parsed = html::load_html(&input)?;
+        let parsed = encodings::load_html(source)?.document;
         let mut dom = Self::new();
         dom.copy_children(&parsed, 0, DOCUMENT, false);
         dom.move_content_into_body();
@@ -132,6 +133,10 @@ impl Dom {
 
     /// A node outside of the tree.
     pub fn create(&mut self, kind: Kind) -> NodeId {
+        let shortened = match &kind {
+            Kind::Text(text) => preceding_markdown::shorten(text),
+            _ => None,
+        };
         self.nodes.push(Node {
             kind,
             parent: None,
@@ -140,6 +145,7 @@ impl Dom {
             previous: None,
             next: None,
             counted: Cell::new(None),
+            shortened,
         });
         self.nodes.len() - 1
     }
@@ -170,6 +176,34 @@ impl Dom {
 
     pub fn children(&self, id: NodeId) -> impl Iterator<Item = NodeId> + '_ {
         iter::successors(self.first_child(id), |&child| self.next_sibling(child))
+    }
+
+    /// The current text of a node which has been converted.
+    pub fn converted_text(&self, id: NodeId) -> Option<&str> {
+        match self.kind(id) {
+            Kind::Text(text) => Some(text),
+            _ => None,
+        }
+    }
+
+    /// The text of a text node, or only the end of a long one: many elements
+    /// can come after the same one.
+    pub fn end_of_text(&self, id: NodeId) -> Option<&str> {
+        let text = self.converted_text(id)?;
+        Some(self.nodes[id].shortened.as_deref().unwrap_or(text))
+    }
+
+    /// `$node->nodeValue = $text`, for a text node.
+    pub fn set_text(&mut self, id: NodeId, text: String) {
+        self.nodes[id].shortened = preceding_markdown::shorten(&text);
+        self.nodes[id].kind = Kind::Text(text);
+    }
+
+    /// `removeChildren()`.
+    pub fn remove_children(&mut self, id: NodeId) {
+        while let Some(child) = self.first_child(id) {
+            self.detach(child);
+        }
     }
 
     /// The nodes above this one, nearest first.
@@ -383,7 +417,8 @@ impl Dom {
                     let name = name.as_str();
                     (match name {
                         "table" => inside_table,
-                        "tr" | "col" => !inside_table,
+                        "tr" => !matches!(parent, "table" | "thead" | "tbody" | "tfoot"),
+                        "col" => !inside_table,
                         "td" | "th" => parent != "tr",
                         "caption" | "colgroup" | "thead" | "tbody" | "tfoot" => parent != "table",
                         _ => false,
@@ -394,6 +429,8 @@ impl Dom {
                         ),
                         "thead" | "tbody" | "tfoot" => name != "tr",
                         "tr" => !matches!(name, "td" | "th"),
+                        "colgroup" => name != "col",
+                        "col" => true,
                         _ => false,
                     }
                 }
@@ -414,5 +451,8 @@ impl Dom {
 
 /// The elements of a table which have no content of their own.
 fn is_table_structure(name: &str) -> bool {
-    matches!(name, "table" | "thead" | "tbody" | "tfoot" | "tr")
+    matches!(
+        name,
+        "table" | "thead" | "tbody" | "tfoot" | "tr" | "colgroup" | "col"
+    )
 }

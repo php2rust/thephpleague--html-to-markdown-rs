@@ -234,9 +234,9 @@ impl<'e, 'a> EmphasisNeighbors<'e, 'a> {
                 None
             }
             "a" | "code" | "img" => Some(Neighbor::Character('[')),
-            // Anything else is kept as HTML, as this is not used along with
-            // strip_tags
-            _ => Some(Neighbor::Character('<')),
+            // Anything else is kept as HTML if it can be, as this is not used
+            // along with strip_tags
+            _ => raw_html::is_valid_tag_name(tag).then_some(Neighbor::Character('<')),
         })
     }
 }
