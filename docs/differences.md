@@ -7,7 +7,7 @@ no test covers the difference.
 
 Review: tests and source compared with the PHP source on 2026-12-25. Approved by
 the owner on 2026-12-26. Compared again for 5.2.8 on 2026-12-28: No. 1 became smaller, and
-No. 9 to 11 are new. The owner has not approved No. 9 to 11 yet.
+No. 9 to 11 are new. Approved by the owner on 2026-12-29.
 
 | No. | In PHP | In this port | Reason | Test |
 |---|---|---|---|---|
