@@ -325,47 +325,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "php2rust-dom-html"
-version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#0bfde54b137ed264a4244a69fa8c846ee147f643"
+name = "php2rs-thephpleague-html-to-markdown"
+version = "0.1.0+5.2.8"
 dependencies = [
  "php2rs-compatibility-tools",
-]
-
-[[package]]
-name = "php2rust-hash"
-version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#0bfde54b137ed264a4244a69fa8c846ee147f643"
-dependencies = [
- "php2rs-compatibility-tools",
+ "rstest",
+ "serde_json",
 ]
 
 [[package]]
 name = "php2rust-html-to-markdown"
 version = "0.1.0"
 dependencies = [
- "php2rust-dom-html",
- "php2rust-hash",
- "php2rust-regex",
- "php2rust-value",
- "rstest",
- "serde_json",
-]
-
-[[package]]
-name = "php2rust-regex"
-version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#0bfde54b137ed264a4244a69fa8c846ee147f643"
-dependencies = [
- "php2rs-compatibility-tools",
-]
-
-[[package]]
-name = "php2rust-value"
-version = "0.1.0"
-source = "git+https://github.com/php2rust/compatibility-tools?branch=main#0bfde54b137ed264a4244a69fa8c846ee147f643"
-dependencies = [
- "php2rs-compatibility-tools",
+ "php2rs-thephpleague-html-to-markdown",
 ]
 
 [[package]]

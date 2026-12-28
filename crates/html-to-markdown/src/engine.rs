@@ -9,15 +9,16 @@
 
 use std::{iter, mem};
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 use crate::configuration::Configuration;
 use crate::converter::{BuiltInConverter, Converter, emphasis};
 use crate::dom::{Dom, Kind, NodeId};
 use crate::element::{ElementRef, ExclamationMark};
+use crate::environment::Environment;
 use crate::preceding_markdown::{self, End};
 use crate::text::{is_ascii_space, is_space, ltrim, trim, truthy};
-use crate::{Converters, State, raw_html};
+use crate::{State, raw_html};
 
 #[expect(
     clippy::struct_excessive_bools,
@@ -29,7 +30,7 @@ pub struct Engine<'a> {
     pub state: &'a mut State,
     /// The tags of `remove_nodes`.
     pub removed: Vec<String>,
-    converters: &'a Converters,
+    environment: &'a Environment,
     /// `RawHtml::FLATTENS_TABLE_CELLS`: whether table cells have a converter
     /// of their own, which puts each row on one line.
     pub flattens_table_cells: bool,
@@ -94,10 +95,10 @@ struct Contents {
 impl<'a> Engine<'a> {
     pub fn new(
         dom: Dom,
-        config: &'a Configuration,
-        converters: &'a Converters,
+        environment: &'a Environment,
         state: &'a mut State,
     ) -> Result<Self, Thrown> {
+        let config = environment.config();
         let removed = config.string("remove_nodes", "")?;
         let mut engine = Self {
             dom,
@@ -109,7 +110,7 @@ impl<'a> Engine<'a> {
                 .filter(|tag| !tag.is_empty())
                 .map(str::to_owned)
                 .collect(),
-            converters,
+            environment,
             flattens_table_cells: false,
             keeps_all_code_as_html: false,
             is_left_as_it_is: false,
@@ -154,7 +155,7 @@ impl<'a> Engine<'a> {
 
     /// `getConverterByTag($tag)`.
     fn converter(&self, tag: &str) -> Converter<'a> {
-        self.converters.get(tag)
+        self.environment.get_converter_by_tag(tag)
     }
 
     pub fn is_removed(&self, tag: &str) -> bool {

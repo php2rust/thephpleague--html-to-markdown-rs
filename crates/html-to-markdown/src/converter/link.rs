@@ -2,7 +2,7 @@
 //!
 //! Upstream: league/html-to-markdown src/Converter/LinkConverter.php
 
-use php_value::url::rawurldecode;
+use php2rs_compatibility_tools::value::url::rawurldecode;
 
 use crate::dom::NodeId;
 use crate::engine::Engine;

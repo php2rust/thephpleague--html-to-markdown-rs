@@ -1,5 +1,5 @@
 //! The tree `HtmlConverter::createDOMDocument()` builds:
-//! `loadHTML('<?xml encoding="UTF-8">' . $html)` (php2rust-dom-html, libxml2
+//! `loadHTML('<?xml encoding="UTF-8">' . $html)` (the compatibility tools, libxml2
 //! 2.9.14's HTML parser), without the document type and the processing
 //! instructions outside of code, with everything moved into one `<body>`.
 //!
@@ -12,7 +12,7 @@
 use std::cell::Cell;
 use std::iter;
 
-use php_dom_html::{self as html, Kind as HtmlKind, LoadError};
+use php2rs_compatibility_tools::dom_html::{self as html, Kind as HtmlKind, LoadError};
 
 use crate::{encodings, preceding_markdown};
 

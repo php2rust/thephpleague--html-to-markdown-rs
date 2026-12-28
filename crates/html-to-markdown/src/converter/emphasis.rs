@@ -2,7 +2,7 @@
 //!
 //! Upstream: league/html-to-markdown src/Converter/EmphasisConverter.php
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 use crate::configuration::Configuration;
 use crate::dom::NodeId;

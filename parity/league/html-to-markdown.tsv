@@ -1,16 +1,16 @@
 # league/html-to-markdown at 41e24cb40841a5c432b78537120e83be6952b366 (5.2.8): upstream test	method	status	rust test
-tests/BinTest.php	BinTest::testNoArgsOrStdin	n/a: tests the bin/html-to-markdown command, which this port does not have	
-tests/BinTest.php	BinTest::testHelpShortFlag	n/a: tests the bin/html-to-markdown command, which this port does not have	
-tests/BinTest.php	BinTest::testHelpOption	n/a: tests the bin/html-to-markdown command, which this port does not have	
-tests/BinTest.php	BinTest::testUnknownOption	n/a: tests the bin/html-to-markdown command, which this port does not have	
-tests/BinTest.php	BinTest::testFileArgument	n/a: tests the bin/html-to-markdown command, which this port does not have	
-tests/BinTest.php	BinTest::testStdin	n/a: tests the bin/html-to-markdown command, which this port does not have	
+tests/BinTest.php	BinTest::testNoArgsOrStdin	ported	crates/html-to-markdown/tests/bin_test.rs::testNoArgsOrStdin
+tests/BinTest.php	BinTest::testHelpShortFlag	ported	crates/html-to-markdown/tests/bin_test.rs::testHelpShortFlag
+tests/BinTest.php	BinTest::testHelpOption	ported	crates/html-to-markdown/tests/bin_test.rs::testHelpOption
+tests/BinTest.php	BinTest::testUnknownOption	ported	crates/html-to-markdown/tests/bin_test.rs::testUnknownOption
+tests/BinTest.php	BinTest::testFileArgument	ported	crates/html-to-markdown/tests/bin_test.rs::testFileArgument
+tests/BinTest.php	BinTest::testStdin	ported	crates/html-to-markdown/tests/bin_test.rs::testStdin
 tests/CoerceTest.php	CoerceTest::testToString	ported	crates/html-to-markdown/tests/coerce_test.rs::testToString
 tests/CoerceTest.php	CoerceTest::testToStringThrowsOnUncoercableValue	ported	crates/html-to-markdown/tests/coerce_test.rs::testToStringThrowsOnUncoercableValue
 tests/ElementTest.php	ElementTest::testSiblingPositionIgnoresWhitespaceInAnyOrderOfAsking	ported	crates/html-to-markdown/src/element.rs::testSiblingPositionIgnoresWhitespaceInAnyOrderOfAsking
 tests/ElementTest.php	ElementTest::testSiblingPositionWithoutAParent	ported	crates/html-to-markdown/src/element.rs::testSiblingPositionWithoutAParent
 tests/ElementTest.php	ElementTest::testChildrenAsStringIsCanonicalHtml	ported	crates/html-to-markdown/src/element.rs::testChildrenAsStringIsCanonicalHtml
-tests/EnvironmentTest.php	EnvironmentTest::testCreation	ported	crates/html-to-markdown/src/lib.rs::testCreation
+tests/EnvironmentTest.php	EnvironmentTest::testCreation	ported	crates/html-to-markdown/tests/environment_test.rs::testCreation
 tests/HtmlConverterTest.php	HtmlConverterTest::testEmptyInput	ported	crates/html-to-markdown/tests/html_converter_test.rs::testEmptyInput
 tests/HtmlConverterTest.php	HtmlConverterTest::testPlainText	ported	crates/html-to-markdown/tests/html_converter_test.rs::testPlainText
 tests/HtmlConverterTest.php	HtmlConverterTest::testLineBreaks	ported	crates/html-to-markdown/tests/html_converter_test.rs::testLineBreaks

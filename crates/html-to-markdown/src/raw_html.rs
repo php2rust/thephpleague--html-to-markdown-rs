@@ -6,8 +6,8 @@
 use std::fmt::Write as _;
 use std::sync::LazyLock;
 
-use php_pcre::{Pcre, PcreError};
-use php_value::html;
+use php2rs_compatibility_tools::regex::{Pcre, PcreError};
+use php2rs_compatibility_tools::value::html;
 
 use crate::backticks;
 use crate::dom::{Dom, NodeId};

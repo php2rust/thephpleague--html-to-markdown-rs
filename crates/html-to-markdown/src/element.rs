@@ -5,7 +5,7 @@
 
 use std::borrow::Cow;
 
-use php_value::html;
+use php2rs_compatibility_tools::value::html;
 
 use crate::dom::{Dom, Kind, NodeId};
 use crate::interfaces::ElementInterface;

@@ -2,7 +2,7 @@
 //!
 //! Upstream: league/html-to-markdown src/Converter/CodeConverter.php
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 use super::emphasis;
 use crate::backticks::{MAX_FENCE_LENGTH, MAX_SPAN_DELIMITER_LENGTH};

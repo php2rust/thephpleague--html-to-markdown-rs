@@ -12,7 +12,7 @@ use std::borrow::Cow;
 use std::iter;
 use std::sync::LazyLock;
 
-use php_pcre::{Pcre, PcreError};
+use php2rs_compatibility_tools::regex::{Pcre, PcreError};
 
 use crate::dom::{Dom, NodeId};
 use crate::raw_html;

@@ -7,8 +7,8 @@ use std::borrow::Cow;
 use std::str;
 use std::sync::LazyLock;
 
-use php_dom_html::{Kind, LoadError, Loaded, load_html_with};
-use php_pcre::{Pcre, PcreError};
+use php2rs_compatibility_tools::dom_html::{Kind, LoadError, Loaded, load_html_with};
+use php2rs_compatibility_tools::regex::{Pcre, PcreError};
 
 use crate::text::{is_ascii_space, trim};
 

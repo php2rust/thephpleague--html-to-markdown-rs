@@ -9,8 +9,8 @@
 
 use std::thread;
 
-use php_value::PhpArray;
-use php2rust_html_to_markdown::HtmlConverter;
+use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_thephpleague_html_to_markdown::HtmlConverter;
 use serde_json::Value as Json;
 
 use crate::{bytes, error_text};

@@ -13,6 +13,10 @@
 #                        crates/html-to-markdown/tests/data/pathological.json
 #                        (hashes of convert() for the cases of
 #                        tests/pathological/test.php)
+#                        crates/html-to-markdown/tests/data/environment.json
+#                        (convert() with other environments and options)
+#                        crates/html-to-markdown/tests/data/email.json
+#                        (what FILTER_VALIDATE_EMAIL says of addresses)
 #
 # Run scripts/fetch-upstream.sh first: the recorder loads the package from
 # upstream/.
@@ -55,5 +59,19 @@ out=crates/html-to-markdown/tests/data/pathological.json
 tmp=$(mktemp -p oracle/out)
 docker compose -f oracle/compose.yaml run --rm -T php oracle/recorders/html_to_markdown_pathological.php > "$tmp"
 python -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); print(len(d["cases"]), "pathological cases")' "$tmp"
+mv "$tmp" "$out"
+echo "written to $out"
+
+out=crates/html-to-markdown/tests/data/environment.json
+tmp=$(mktemp -p oracle/out)
+docker compose -f oracle/compose.yaml run --rm -T php oracle/recorders/html_to_markdown_environment.php > "$tmp"
+python -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); print(len(d["cases"]), "environments")' "$tmp"
+mv "$tmp" "$out"
+echo "written to $out"
+
+out=crates/html-to-markdown/tests/data/email.json
+tmp=$(mktemp -p oracle/out)
+docker compose -f oracle/compose.yaml run --rm -T php oracle/recorders/html_to_markdown_email.php > "$tmp"
+python -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); print(len(d["emails"]), "email addresses")' "$tmp"
 mv "$tmp" "$out"
 echo "written to $out"

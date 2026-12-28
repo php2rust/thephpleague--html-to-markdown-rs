@@ -12,9 +12,9 @@
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use php_value::{PhpArray, Thrown, Value};
-use php2rust_html_to_markdown::{
-    BuiltInConverter, ConverterInterface, ElementInterface, HtmlConverter,
+use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
+use php2rs_thephpleague_html_to_markdown::{
+    BuiltInConverter, ConverterInterface, ElementInterface, Environment, HtmlConverter,
 };
 use rstest::rstest;
 use serde_json::Value as Json;
@@ -114,7 +114,7 @@ fn converter(record: &Json) -> HtmlConverter {
     let mut converter = if record["has_default_converters"] == true {
         HtmlConverter::new(&options)
     } else {
-        HtmlConverter::without_converters(&options)
+        HtmlConverter::with_environment(Environment::new(&options))
     };
     for json in record["converters"].as_array().unwrap() {
         if let Some(class) = json.get("built_in") {

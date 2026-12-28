@@ -1,7 +1,7 @@
-//! The converters of the default environment, and `TableConverter`: each
+//! The converters of the package, and which of them a tag has: each
 //! turns the elements of some tags into Markdown.
 //!
-//! Upstream: league/html-to-markdown src/Converter/ListBlockConverter.php src/Converter/HorizontalRuleConverter.php src/Environment.php
+//! Upstream: league/html-to-markdown src/Converter/ListBlockConverter.php src/Converter/HorizontalRuleConverter.php
 
 mod blockquote;
 mod code;
@@ -18,80 +18,80 @@ mod preformatted;
 pub mod table;
 mod text;
 
-use php_value::Thrown;
+use php2rs_compatibility_tools::value::Thrown;
 
 use crate::element::{Element, ElementRef};
 use crate::engine::Engine;
 use crate::interfaces::SharedConverter;
 use crate::poisoned;
 
-/// The converters of this crate.
+/// A converter of the package.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BuiltInConverter {
-    /// `BlockquoteConverter`: `<blockquote>`.
+    /// `BlockquoteConverter`.
     Blockquote,
-    /// `CodeConverter`: `<code>`.
+    /// `CodeConverter`.
     Code,
-    /// `CommentConverter`: comments.
+    /// `CommentConverter`.
     Comment,
-    /// `DefaultConverter`: everything without a converter of its own.
+    /// `DefaultConverter`, for the tags which have no other one.
     Default,
-    /// `DivConverter`: `<div>`.
+    /// `DivConverter`.
     Div,
-    /// `EmphasisConverter`: `<b>`, `<em>`, `<i>` and `<strong>`.
+    /// `EmphasisConverter`.
     Emphasis,
-    /// `HardBreakConverter`: `<br>`.
+    /// `HardBreakConverter`.
     HardBreak,
-    /// `HeaderConverter`: `<h1>` to `<h6>`.
+    /// `HeaderConverter`.
     Header,
-    /// `HorizontalRuleConverter`: `<hr>`.
+    /// `HorizontalRuleConverter`.
     HorizontalRule,
-    /// `ImageConverter`: `<img>`.
+    /// `ImageConverter`.
     Image,
-    /// `LinkConverter`: `<a>`.
+    /// `LinkConverter`.
     Link,
-    /// `ListBlockConverter`: `<ol>` and `<ul>`.
+    /// `ListBlockConverter`.
     ListBlock,
-    /// `ListItemConverter`: `<li>`.
+    /// `ListItemConverter`.
     ListItem,
-    /// `ParagraphConverter`: `<p>`.
+    /// `ParagraphConverter`.
     Paragraph,
-    /// `PreformattedConverter`: `<pre>`.
+    /// `PreformattedConverter`.
     Preformatted,
-    /// `TableConverter`: tables, which the default environment has no converter for.
+    /// `TableConverter`, which the default environment does not have.
     Table,
-    /// `TextConverter`: text.
+    /// `TextConverter`.
     Text,
 }
 
-/// Those of the default environment, in the order PHP adds them.
-pub const DEFAULT_ENVIRONMENT: &[BuiltInConverter] = &[
-    BuiltInConverter::Default,
-    BuiltInConverter::Blockquote,
-    BuiltInConverter::Code,
-    BuiltInConverter::Comment,
-    BuiltInConverter::Div,
-    BuiltInConverter::Emphasis,
-    BuiltInConverter::HardBreak,
-    BuiltInConverter::Header,
-    BuiltInConverter::HorizontalRule,
-    BuiltInConverter::Image,
-    BuiltInConverter::Link,
-    BuiltInConverter::ListBlock,
-    BuiltInConverter::ListItem,
-    BuiltInConverter::Paragraph,
-    BuiltInConverter::Preformatted,
-    BuiltInConverter::Text,
-];
-
 impl BuiltInConverter {
+    /// The converters that `createDefaultEnvironment()` adds, in its order.
+    pub(crate) const DEFAULT_ENVIRONMENT: [Self; 15] = [
+        Self::Blockquote,
+        Self::Code,
+        Self::Comment,
+        Self::Div,
+        Self::Emphasis,
+        Self::HardBreak,
+        Self::Header,
+        Self::HorizontalRule,
+        Self::Image,
+        Self::Link,
+        Self::ListBlock,
+        Self::ListItem,
+        Self::Paragraph,
+        Self::Preformatted,
+        Self::Text,
+    ];
+
     /// `getSupportedTags()`.
+    #[must_use]
     pub const fn supported_tags(self) -> &'static [&'static str] {
         match self {
             Self::Blockquote => &["blockquote"],
             Self::Code => &["code"],
             Self::Comment => &["#comment"],
-            Self::Default => &[DEFAULT_CONVERTER],
+            Self::Default => &["_default"],
             Self::Div => &["div"],
             Self::Emphasis => emphasis::TAGS,
             Self::HardBreak => &["br"],
@@ -109,20 +109,19 @@ impl BuiltInConverter {
     }
 }
 
-/// `DefaultConverter::DEFAULT_CONVERTER`.
-pub const DEFAULT_CONVERTER: &str = "_default";
-
-/// The converter of a tag: `getConverterByTag($tag)`.
+/// The converter of a tag: what `getConverterByTag($tag)` returns.
 #[derive(Clone, Copy)]
 pub enum Converter<'a> {
+    /// One of the package.
     BuiltIn(BuiltInConverter),
-    /// One added with `addConverter()`, and the built-in converter which it
-    /// extends.
+    /// One of one's own, and the converter of the package which it extends
+    /// ([`ConverterInterface::extends`](crate::ConverterInterface::extends)).
     Added(&'a SharedConverter, Option<BuiltInConverter>),
 }
 
 impl Converter<'_> {
     /// `$converter instanceof $class`.
+    #[must_use]
     pub fn is(self, class: BuiltInConverter) -> bool {
         match self {
             Self::BuiltIn(converter) => converter == class,
@@ -131,18 +130,19 @@ impl Converter<'_> {
     }
 
     /// `$converter instanceof DefaultConverter`.
+    #[must_use]
     pub fn is_default(self) -> bool {
         self.is(BuiltInConverter::Default)
     }
 
     /// `isBundled($converter)`.
-    pub const fn is_bundled(self) -> bool {
+    pub(crate) const fn is_bundled(self) -> bool {
         matches!(self, Self::BuiltIn(_))
     }
 
     /// Whether the converter's elements have no children in HTML. libxml
     /// leaves out the prefix of a tag such as `<x:br>`, which can have some.
-    pub const fn ignores_children(self) -> bool {
+    pub(crate) const fn ignores_children(self) -> bool {
         matches!(
             self,
             Self::BuiltIn(
