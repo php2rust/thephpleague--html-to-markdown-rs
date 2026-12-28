@@ -93,7 +93,7 @@ impl BuiltInConverter {
             Self::Comment => &["#comment"],
             Self::Default => &["_default"],
             Self::Div => &["div"],
-            Self::Emphasis => &["em", "i", "strong", "b"],
+            Self::Emphasis => emphasis::TAGS,
             Self::HardBreak => &["br"],
             Self::Header => &["h1", "h2", "h3", "h4", "h5", "h6"],
             Self::HorizontalRule => &["hr"],
@@ -114,15 +114,43 @@ impl BuiltInConverter {
 pub enum Converter<'a> {
     /// One of the package.
     BuiltIn(BuiltInConverter),
-    /// One of one's own.
-    Added(&'a SharedConverter),
+    /// One of one's own, and the converter of the package which it extends
+    /// ([`ConverterInterface::extends`](crate::ConverterInterface::extends)).
+    Added(&'a SharedConverter, Option<BuiltInConverter>),
 }
 
 impl Converter<'_> {
+    /// `$converter instanceof $class`.
+    #[must_use]
+    pub fn is(self, class: BuiltInConverter) -> bool {
+        match self {
+            Self::BuiltIn(converter) => converter == class,
+            Self::Added(_, parent) => parent == Some(class),
+        }
+    }
+
     /// `$converter instanceof DefaultConverter`.
     #[must_use]
-    pub const fn is_default(self) -> bool {
-        matches!(self, Self::BuiltIn(BuiltInConverter::Default))
+    pub fn is_default(self) -> bool {
+        self.is(BuiltInConverter::Default)
+    }
+
+    /// `isBundled($converter)`.
+    pub(crate) const fn is_bundled(self) -> bool {
+        matches!(self, Self::BuiltIn(_))
+    }
+
+    /// Whether the converter's elements have no children in HTML. libxml
+    /// leaves out the prefix of a tag such as `<x:br>`, which can have some.
+    pub(crate) const fn ignores_children(self) -> bool {
+        matches!(
+            self,
+            Self::BuiltIn(
+                BuiltInConverter::HardBreak
+                    | BuiltInConverter::HorizontalRule
+                    | BuiltInConverter::Image
+            )
+        )
     }
 }
 
@@ -136,7 +164,7 @@ impl Engine<'_> {
         match converter {
             Converter::BuiltIn(BuiltInConverter::Emphasis) => self.emphasis_pre_convert(element),
             Converter::BuiltIn(BuiltInConverter::Table) => self.table_pre_convert(element),
-            Converter::Added(converter) => {
+            Converter::Added(converter, _) => {
                 let mut converter = converter.lock().map_err(|_| poisoned())?;
                 if let Some(pre_converter) = converter.as_pre_converter() {
                     pre_converter.pre_convert(&Element::new(&self.dom, element));
@@ -153,31 +181,34 @@ impl Engine<'_> {
         converter: Converter<'_>,
         element: ElementRef,
     ) -> Result<String, Thrown> {
+        let converter = match converter {
+            Converter::BuiltIn(converter) => converter,
+            Converter::Added(converter, _) => {
+                return converter
+                    .lock()
+                    .map_err(|_| poisoned())?
+                    .convert(&Element::new(&self.dom, element));
+            }
+        };
         let id = element.id;
         match converter {
-            Converter::BuiltIn(BuiltInConverter::Blockquote) => Ok(self.blockquote(id)),
-            Converter::BuiltIn(BuiltInConverter::Code) => Ok(self.code(id)),
-            Converter::BuiltIn(BuiltInConverter::Comment) => Ok(self.comment(id)),
-            Converter::BuiltIn(BuiltInConverter::Default) => self.default(element),
-            Converter::BuiltIn(BuiltInConverter::Div) => Ok(self.div(id)),
-            Converter::BuiltIn(BuiltInConverter::Emphasis) => self.emphasis(id),
-            Converter::BuiltIn(BuiltInConverter::HardBreak) => Ok(self.hard_break(id)),
-            Converter::BuiltIn(BuiltInConverter::Header) => Ok(self.header(id)),
-            Converter::BuiltIn(BuiltInConverter::HorizontalRule) => Ok("---\n\n".to_owned()),
-            Converter::BuiltIn(BuiltInConverter::Image) => Ok(self.image(id)),
-            Converter::BuiltIn(BuiltInConverter::Link) => Ok(self.link(id)),
-            Converter::BuiltIn(BuiltInConverter::ListBlock) => {
-                Ok(self.dom.value(id).into_owned() + "\n")
-            }
-            Converter::BuiltIn(BuiltInConverter::ListItem) => self.list_item(id),
-            Converter::BuiltIn(BuiltInConverter::Paragraph) => Ok(self.paragraph(id)),
-            Converter::BuiltIn(BuiltInConverter::Preformatted) => Ok(self.preformatted(id)),
-            Converter::BuiltIn(BuiltInConverter::Table) => self.table(id),
-            Converter::BuiltIn(BuiltInConverter::Text) => self.text(element),
-            Converter::Added(converter) => converter
-                .lock()
-                .map_err(|_| poisoned())?
-                .convert(&Element::new(&self.dom, element)),
+            BuiltInConverter::Blockquote => Ok(self.blockquote(id)),
+            BuiltInConverter::Code => self.code(id),
+            BuiltInConverter::Comment => Ok(self.comment(id)),
+            BuiltInConverter::Default => self.default(element),
+            BuiltInConverter::Div => Ok(self.div(id)),
+            BuiltInConverter::Emphasis => self.emphasis(id),
+            BuiltInConverter::HardBreak => Ok(self.hard_break(id)),
+            BuiltInConverter::Header => Ok(self.header(id)),
+            BuiltInConverter::HorizontalRule => Ok("---\n\n".to_owned()),
+            BuiltInConverter::Image => Ok(self.image(id)),
+            BuiltInConverter::Link => Ok(self.link(id)),
+            BuiltInConverter::ListBlock => Ok(self.dom.value(id).into_owned() + "\n"),
+            BuiltInConverter::ListItem => self.list_item(id),
+            BuiltInConverter::Paragraph => Ok(self.paragraph(id)),
+            BuiltInConverter::Preformatted => Ok(self.preformatted(id)),
+            BuiltInConverter::Table => self.table(id),
+            BuiltInConverter::Text => self.text(element),
         }
     }
 }

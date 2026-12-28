@@ -1,9 +1,11 @@
-//! tests/HtmlConverterTest.php of league/html-to-markdown 5.2.7. A test
+//! tests/HtmlConverterTest.php of league/html-to-markdown 5.2.8. A test
 //! method runs each of its recorded `HtmlConverter::convert()` calls, with
 //! what it returned in PHP (`data/html_to_markdown.json`, "converter"; the
 //! recorder checks the assertions of the test itself); the others are ported
 //! as they are. The `testLibxmlInternalErrors` tests are about a state that
-//! only PHP has.
+//! only PHP has. In five more, a converter calls `convert()` of the
+//! `HtmlConverter` it was added to, or returns invalid UTF-8, which the types
+//! of this port rule out.
 //!
 //! Upstream: league/html-to-markdown tests/HtmlConverterTest.php
 
@@ -12,53 +14,118 @@ use std::time::Instant;
 
 use php2rs_compatibility_tools::value::{PhpArray, Thrown, Value};
 use php2rs_thephpleague_html_to_markdown::{
-    ConverterInterface, ElementInterface, Environment, HtmlConverter,
+    BuiltInConverter, ConverterInterface, ElementInterface, Environment, HtmlConverter,
 };
 use rstest::rstest;
+use serde_json::Value as Json;
 
 use crate::{array, bytes, data, error_text};
 
-/// The converters of the tests' own.
-enum CustomConverter {
-    /// `testCustomCodeConverterIsOverriddenInsideOfRawHtml`.
-    Code,
-    /// `testConverterCanBeReusedAfterAFailedConversion`.
-    Blink,
+/// What a converter of the tests' own does.
+enum Behaviour {
+    Returns(String),
+    WrapsIn(String),
+    Trims,
+    Throws(String),
+    /// Nothing but what the converter it extends does.
+    ExtendsDiv,
+}
+
+struct CustomConverter {
+    tags: Vec<String>,
+    behaviour: Behaviour,
+}
+
+impl CustomConverter {
+    fn new(json: &Json) -> Self {
+        let text = |key: &str| {
+            json.get(key)
+                .map(|value| String::from_utf8(bytes(value)).unwrap())
+        };
+        let known = text("returns")
+            .map(Behaviour::Returns)
+            .or_else(|| text("wraps_in").map(Behaviour::WrapsIn))
+            .or_else(|| text("throws").map(Behaviour::Throws));
+        let behaviour = known.unwrap_or_else(|| {
+            if json.get("trims").is_some() {
+                return Behaviour::Trims;
+            }
+            assert_eq!("DivConverter", json["extends"]);
+            Behaviour::ExtendsDiv
+        });
+        let tags = json["custom"].as_array().unwrap();
+        Self {
+            tags: tags
+                .iter()
+                .map(|tag| tag.as_str().unwrap().to_owned())
+                .collect(),
+            behaviour,
+        }
+    }
 }
 
 impl ConverterInterface for CustomConverter {
     fn convert(&mut self, element: &dyn ElementInterface) -> Result<String, Thrown> {
-        match self {
-            Self::Code => Ok(format!("`{}`", element.get_value())),
-            Self::Blink => Err(Thrown::new("RuntimeException", "Failed", 0)),
+        match &self.behaviour {
+            Behaviour::Returns(output) => Ok(output.clone()),
+            Behaviour::WrapsIn(delimiter) => {
+                Ok(format!("{delimiter}{}{delimiter}", element.get_value()))
+            }
+            Behaviour::Trims => Ok(element
+                .get_value()
+                .trim_matches([' ', '\t', '\n', '\r', '\0', '\x0B'])
+                .to_owned()),
+            Behaviour::Throws(message) => Err(Thrown::new("RuntimeException", message.as_str(), 0)),
+            Behaviour::ExtendsDiv => Ok(format!("<div>{}</div>", element.get_value())),
         }
     }
 
     fn get_supported_tags(&self) -> Vec<String> {
-        let tag = match self {
-            Self::Code => "code",
-            Self::Blink => "blink",
-        };
-        vec![tag.to_owned()]
+        self.tags.clone()
+    }
+
+    fn extends(&self) -> Option<BuiltInConverter> {
+        matches!(self.behaviour, Behaviour::ExtendsDiv).then_some(BuiltInConverter::Div)
     }
 }
 
+fn built_in(class: &str) -> BuiltInConverter {
+    match class {
+        "BlockquoteConverter" => BuiltInConverter::Blockquote,
+        "CodeConverter" => BuiltInConverter::Code,
+        "HardBreakConverter" => BuiltInConverter::HardBreak,
+        "HeaderConverter" => BuiltInConverter::Header,
+        "ListBlockConverter" => BuiltInConverter::ListBlock,
+        "ListItemConverter" => BuiltInConverter::ListItem,
+        "ParagraphConverter" => BuiltInConverter::Paragraph,
+        "TableConverter" => BuiltInConverter::Table,
+        "TextConverter" => BuiltInConverter::Text,
+        class => panic!("no converter {class}"),
+    }
+}
+
+/// The converter of a recorded call.
 #[expect(
     clippy::disallowed_types,
     reason = "the environment shares a converter, as in PHP"
 )]
-fn add_converter(converter: &mut HtmlConverter, name: &str) {
-    let custom = match name {
-        "League\\HTMLToMarkdown\\Converter\\TableConverter" => {
-            converter.add_table_converter();
-            return;
-        }
-        "custom code" => CustomConverter::Code,
-        "custom blink" => CustomConverter::Blink,
-        name => panic!("no converter {name}"),
+fn converter(record: &Json) -> HtmlConverter {
+    let options = array(&record["options"]);
+    let mut converter = if record["has_default_converters"] == true {
+        HtmlConverter::new(&options)
+    } else {
+        HtmlConverter::with_environment(Environment::new(&options))
     };
-    let shared: Arc<Mutex<dyn ConverterInterface>> = Arc::new(Mutex::new(custom));
-    converter.add_converter(&shared).unwrap();
+    for json in record["converters"].as_array().unwrap() {
+        if let Some(class) = json.get("built_in") {
+            converter.add_built_in_converter(built_in(class.as_str().unwrap()));
+        } else {
+            let shared: Arc<Mutex<dyn ConverterInterface>> =
+                Arc::new(Mutex::new(CustomConverter::new(json)));
+            converter.add_converter(&shared).unwrap();
+        }
+    }
+    converter
 }
 
 /// Every `convert()` call of the test method: what PHP returned against this
@@ -75,10 +142,7 @@ fn assert_html_gives_markdown(test: &str) {
     let mut failures = Vec::new();
     for record in &records {
         let html = bytes(&record["html"]);
-        let mut converter = HtmlConverter::new(&array(&record["options"]));
-        for name in record["converters"].as_array().unwrap() {
-            add_converter(&mut converter, name.as_str().unwrap());
-        }
+        let mut converter = converter(record);
         let expected = record.get("output").unwrap_or_else(|| &record["error"]);
         let expected = String::from_utf8_lossy(&bytes(expected)).into_owned();
         let got = match converter.convert(&html) {
@@ -87,8 +151,9 @@ fn assert_html_gives_markdown(test: &str) {
         };
         if got != expected {
             failures.push(format!(
-                "{:?}\n  expected: {expected:?}\n  got:      {got:?}",
-                String::from_utf8_lossy(&html)
+                "{:?} {}\n  expected: {expected:?}\n  got:      {got:?}",
+                String::from_utf8_lossy(&html),
+                record["converters"]
             ));
         }
     }
@@ -103,7 +168,7 @@ fn assert_html_gives_markdown(test: &str) {
 
 #[test]
 fn every_call_is_recorded() {
-    assert_eq!(2053, data()["converter"].as_array().unwrap().len());
+    assert_eq!(2622, data()["converter"].as_array().unwrap().len());
 }
 
 #[test]
@@ -607,10 +672,333 @@ fn testCommentsBetweenListItems() {
 }
 
 #[test]
+fn testLoneBreaksInEmphasis() {
+    assert_html_gives_markdown("testLoneBreaksInEmphasis");
+}
+
+#[test]
+fn testLoneBreaksNextToOutputOfOtherConverters() {
+    assert_html_gives_markdown("testLoneBreaksNextToOutputOfOtherConverters");
+}
+
+#[test]
+fn testLoneBreaksInEmphasisWithOtherConverters() {
+    assert_html_gives_markdown("testLoneBreaksInEmphasisWithOtherConverters");
+}
+
+#[test]
+fn testNoAutolinksWhereMarkdownMightNotBeParsed() {
+    assert_html_gives_markdown("testNoAutolinksWhereMarkdownMightNotBeParsed");
+}
+
+#[test]
+fn testAutolinksWhereMarkdownIsParsed() {
+    assert_html_gives_markdown("testAutolinksWhereMarkdownIsParsed");
+}
+
+#[test]
+fn testUrlsWhichCouldBeTakenForAttributesAreNeverAutolinked() {
+    assert_html_gives_markdown("testUrlsWhichCouldBeTakenForAttributesAreNeverAutolinked");
+}
+
+#[test]
+fn testQueryStringsAreStillAutolinked() {
+    assert_html_gives_markdown("testQueryStringsAreStillAutolinked");
+}
+
+#[test]
+fn testRawHtmlContinuesAfterAConverterWhichTrimsItsContents() {
+    assert_html_gives_markdown("testRawHtmlContinuesAfterAConverterWhichTrimsItsContents");
+}
+
+#[test]
+fn testCodeInsideOfAnExtendedDivConverter() {
+    assert_html_gives_markdown("testCodeInsideOfAnExtendedDivConverter");
+}
+
+#[test]
+fn testCodeAfterABlankLineInsideOfACustomConverterForRawHtml() {
+    assert_html_gives_markdown("testCodeAfterABlankLineInsideOfACustomConverterForRawHtml");
+}
+
+#[test]
+fn testCodeStartingWithATagIsStillFenced() {
+    assert_html_gives_markdown("testCodeStartingWithATagIsStillFenced");
+}
+
+#[test]
+fn testTextInsideOfDivWhenOptionsChangeBetweenConversions() {
+    assert_html_gives_markdown("testTextInsideOfDivWhenOptionsChangeBetweenConversions");
+}
+
+#[test]
+fn testContentsOfTagsWithoutAnyDoNotEndRawHtml() {
+    assert_html_gives_markdown("testContentsOfTagsWithoutAnyDoNotEndRawHtml");
+}
+
+#[test]
+fn testInvisibleCharactersDoNotLeaveEmphasisTagsAlone() {
+    assert_html_gives_markdown("testInvisibleCharactersDoNotLeaveEmphasisTagsAlone");
+}
+
+#[test]
+fn testCodeWithLineSeparatorsIsNotTakenForAFence() {
+    assert_html_gives_markdown("testCodeWithLineSeparatorsIsNotTakenForAFence");
+}
+
+#[test]
+fn testTextOnlyTagsAreLeftOutWhenTheirContentsCouldBeParsed() {
+    assert_html_gives_markdown("testTextOnlyTagsAreLeftOutWhenTheirContentsCouldBeParsed");
+}
+
+#[test]
+fn testOtherContentsOfTextOnlyTagsAreKeptAsTheyAre() {
+    assert_html_gives_markdown("testOtherContentsOfTextOnlyTagsAreKeptAsTheyAre");
+}
+
+#[test]
+fn testTextOnlyTagsWhichAreLeftOutKeepBlocksApart() {
+    assert_html_gives_markdown("testTextOnlyTagsWhichAreLeftOutKeepBlocksApart");
+}
+
+#[test]
+fn testCarriageReturnsInRawHtmlDoNotEndListItems() {
+    assert_html_gives_markdown("testCarriageReturnsInRawHtmlDoNotEndListItems");
+}
+
+#[test]
+fn testContentsOfTextOnlyTagsDoNotBreakUpCodeOrComments() {
+    assert_html_gives_markdown("testContentsOfTextOnlyTagsDoNotBreakUpCodeOrComments");
+}
+
+#[test]
+fn testTextOnlyTagsAreLeftOutWhenTheirClosingTagWouldBeEscaped() {
+    assert_html_gives_markdown("testTextOnlyTagsAreLeftOutWhenTheirClosingTagWouldBeEscaped");
+}
+
+#[test]
+fn testCodeAfterUrlIsNotPartOfIt() {
+    assert_html_gives_markdown("testCodeAfterUrlIsNotPartOfIt");
+}
+
+#[test]
+fn testCodeWithALongRunOfBackticksIsKeptAsHtml() {
+    assert_html_gives_markdown("testCodeWithALongRunOfBackticksIsKeptAsHtml");
+}
+
+#[test]
+fn testValidUtf8IsKeptWhateverIsDeclared() {
+    assert_html_gives_markdown("testValidUtf8IsKeptWhateverIsDeclared");
+}
+
+#[test]
+fn testDocumentDoesNotStartWithFrontMatter() {
+    assert_html_gives_markdown("testDocumentDoesNotStartWithFrontMatter");
+}
+
+#[test]
+fn testCommentsHaveNoTagsOrLinksInThem() {
+    assert_html_gives_markdown("testCommentsHaveNoTagsOrLinksInThem");
+}
+
+#[test]
+fn testCodeInALinkIsNotALinkDefinition() {
+    assert_html_gives_markdown("testCodeInALinkIsNotALinkDefinition");
+}
+
+#[test]
+fn testDeclaredEncodingsWhichBrowsersDoNotSupportAreIgnored() {
+    assert_html_gives_markdown("testDeclaredEncodingsWhichBrowsersDoNotSupportAreIgnored");
+}
+
+#[test]
+fn testInvalidBytesInDeclaredEncodingDoNotBecomeTags() {
+    assert_html_gives_markdown("testInvalidBytesInDeclaredEncodingDoNotBecomeTags");
+}
+
+#[test]
+fn testImageTextIsNotTakenForAFootnote() {
+    assert_html_gives_markdown("testImageTextIsNotTakenForAFootnote");
+}
+
+#[test]
+fn testLinkDefinitionsSplitAcrossTextOnlyTagsAreLeftOut() {
+    assert_html_gives_markdown("testLinkDefinitionsSplitAcrossTextOnlyTagsAreLeftOut");
+}
+
+#[test]
+fn testTextOnlyTagsWithMarkdownLinksAreLeftOut() {
+    assert_html_gives_markdown("testTextOnlyTagsWithMarkdownLinksAreLeftOut");
+}
+
+#[test]
+fn testBlankCodeIsKeptAsHtml() {
+    assert_html_gives_markdown("testBlankCodeIsKeptAsHtml");
+}
+
+#[test]
+fn testEmphasisDelimitersInCodeAreEncoded() {
+    assert_html_gives_markdown("testEmphasisDelimitersInCodeAreEncoded");
+}
+
+#[test]
+fn testLinksAreNotFootnotes() {
+    assert_html_gives_markdown("testLinksAreNotFootnotes");
+}
+
+#[test]
+fn testCodeAfterALinkIsStillMarkdown() {
+    assert_html_gives_markdown("testCodeAfterALinkIsStillMarkdown");
+}
+
+#[test]
+fn testAttributesWhichMarkdownDoesNotRecognizeAreLeftOut() {
+    assert_html_gives_markdown("testAttributesWhichMarkdownDoesNotRecognizeAreLeftOut");
+}
+
+#[test]
+fn testTagsWhichMarkdownDoesNotRecognizeAreReplacedByTheirContents() {
+    assert_html_gives_markdown("testTagsWhichMarkdownDoesNotRecognizeAreReplacedByTheirContents");
+}
+
+#[test]
+fn testExclamationMarkBeforeALinkDoesNotMakeItAnImage() {
+    assert_html_gives_markdown("testExclamationMarkBeforeALinkDoesNotMakeItAnImage");
+}
+
+#[test]
+fn testStrippedPlaceholderLinksStayApartFromDelimiters() {
+    assert_html_gives_markdown("testStrippedPlaceholderLinksStayApartFromDelimiters");
+}
+
+#[test]
+fn testCodeAndCommentsStayApartFromBackslashesOfACustomConverter() {
+    assert_html_gives_markdown("testCodeAndCommentsStayApartFromBackslashesOfACustomConverter");
+}
+
+#[test]
+fn testExclamationMarkBeforeAStrippedPlaceholderLinkDoesNotMakeAnImage() {
+    assert_html_gives_markdown(
+        "testExclamationMarkBeforeAStrippedPlaceholderLinkDoesNotMakeAnImage",
+    );
+}
+
+#[test]
+fn testExclamationMarkBeforeACaptionDoesNotMakeAnImage() {
+    assert_html_gives_markdown("testExclamationMarkBeforeACaptionDoesNotMakeAnImage");
+}
+
+#[test]
+fn testNothingInARemovedElementIsOutput() {
+    assert_html_gives_markdown("testNothingInARemovedElementIsOutput");
+}
+
+#[test]
+fn testCodeInsideOfPreIsNotSeparated() {
+    assert_html_gives_markdown("testCodeInsideOfPreIsNotSeparated");
+}
+
+#[test]
+fn testCarriageReturnsInPreAreOutputAsNewlines() {
+    assert_html_gives_markdown("testCarriageReturnsInPreAreOutputAsNewlines");
+}
+
+#[test]
+fn testCodeBlockIsNotTakenForATable() {
+    assert_html_gives_markdown("testCodeBlockIsNotTakenForATable");
+}
+
+#[test]
+fn testListMarkerAfterLineBreakIsEscapedOnItsOwn() {
+    assert_html_gives_markdown("testListMarkerAfterLineBreakIsEscapedOnItsOwn");
+}
+
+#[test]
+fn testEscapedHtmlStaysEscapedWithoutConvertersForIt() {
+    assert_html_gives_markdown("testEscapedHtmlStaysEscapedWithoutConvertersForIt");
+}
+
+#[test]
+fn testEntitiesInUrlsAreNotDecoded() {
+    assert_html_gives_markdown("testEntitiesInUrlsAreNotDecoded");
+}
+
+#[test]
+fn testInvalidUtf8DoesNotAffectWhatIsAroundIt() {
+    assert_html_gives_markdown("testInvalidUtf8DoesNotAffectWhatIsAroundIt");
+}
+
+#[test]
+fn testDeclaredEncodingAppliesAfterInvalidUtf8() {
+    assert_html_gives_markdown("testDeclaredEncodingAppliesAfterInvalidUtf8");
+}
+
+#[test]
+fn testDeclaredLatin1IsKept() {
+    assert_html_gives_markdown("testDeclaredLatin1IsKept");
+}
+
+#[test]
+fn testInvalidUtf8BeforeAnEncodingIsDeclared() {
+    assert_html_gives_markdown("testInvalidUtf8BeforeAnEncodingIsDeclared");
+}
+
+#[test]
+fn testLeavingOutConvertersKeepsOtherOutputAsItIs() {
+    assert_html_gives_markdown("testLeavingOutConvertersKeepsOtherOutputAsItIs");
+}
+
+#[test]
+fn testDelimitersAreNotTooLongForParsers() {
+    assert_html_gives_markdown("testDelimitersAreNotTooLongForParsers");
+}
+
+#[test]
+fn testContentsOfTextOnlyTagsDoNotAffectTheLinkAroundThem() {
+    assert_html_gives_markdown("testContentsOfTextOnlyTagsDoNotAffectTheLinkAroundThem");
+}
+
+#[test]
+fn testCommentsAreLeftOutWithoutAConverterForThem() {
+    assert_html_gives_markdown("testCommentsAreLeftOutWithoutAConverterForThem");
+}
+
+#[test]
+fn testCodeIsKeptAsHtmlWithoutConvertersForTheBlocksAroundIt() {
+    assert_html_gives_markdown("testCodeIsKeptAsHtmlWithoutConvertersForTheBlocksAroundIt");
+}
+
+#[test]
+fn testTextOnItsOwnLineDoesNotMakeATable() {
+    assert_html_gives_markdown("testTextOnItsOwnLineDoesNotMakeATable");
+}
+
+#[test]
+fn testLineBreakBeforeALotOfWhitespaceIsFound() {
+    assert_html_gives_markdown("testLineBreakBeforeALotOfWhitespaceIsFound");
+}
+
+#[test]
+fn testBlankLineIsKeptAfterDashes() {
+    assert_html_gives_markdown("testBlankLineIsKeptAfterDashes");
+}
+
+#[test]
+fn testTablesAreNotAffectedByOtherDocuments() {
+    assert_html_gives_markdown("testTablesAreNotAffectedByOtherDocuments");
+}
+
+#[test]
+fn testMisplacedTableContentsCannotBeSplitIntoCells() {
+    assert_html_gives_markdown("testMisplacedTableContentsCannotBeSplitIntoCells");
+}
+
+#[test]
+fn testSpacesBeforeANestedListDoNotIndentItsMarker() {
+    assert_html_gives_markdown("testSpacesBeforeANestedListDoNotIndentItsMarker");
+}
+
+#[test]
 fn testInstatiationWithEnvironment() {
-    let mut markdown = HtmlConverter::with_environment(Environment::new(&PhpArray::new()));
-    for html in ["<h3>Test</h3>", "<h4>Test</h4>"] {
-        let result = markdown.convert(html.as_bytes()).unwrap();
-        assert_eq!(html, String::from_utf8_lossy(&result));
-    }
+    assert_html_gives_markdown("testInstatiationWithEnvironment");
 }

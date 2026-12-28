@@ -23,6 +23,7 @@ pub fn escape_text(text: &str) -> String {
             ']' => out.push_str("&#93;"),
             '*' => out.push_str("&#42;"),
             '_' => out.push_str("&#95;"),
+            '^' => out.push_str("&#94;"),
             c => out.push(c),
         }
     }
@@ -34,19 +35,66 @@ pub fn escape_destination(url: &str) -> String {
     let mut out = String::with_capacity(url.len());
     for c in url.chars() {
         let is_escaped = match c {
-            '\0'..=' ' | '\x7F' | '"' | '<' | '>' | '\\' | '`' | '[' | ']' | '*' => true,
+            // A table could replace a `|` with anything, as set by
+            // `table_pipe_escape`
+            '\0'..=' ' | '\x7F' | '|' | '"' | '<' | '>' | '\\' | '`' | '[' | ']' | '*' => true,
             '(' | ')' => escapes_parentheses,
             _ => false,
         };
         if is_escaped {
-            const HEX: &[u8; 16] = b"0123456789ABCDEF";
-            let code = c as usize;
-            out.push('%');
-            out.push(char::from(HEX[code >> 4]));
-            out.push(char::from(HEX[code & 15]));
+            push_encoded(&mut out, c);
         } else {
             out.push(c);
         }
+    }
+    encode_separators_at_the_ends(&out)
+}
+
+fn push_encoded(out: &mut String, c: char) {
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    for &byte in c.encode_utf8(&mut [0; 4]).as_bytes() {
+        out.push('%');
+        out.push(char::from(HEX[usize::from(byte >> 4)]));
+        out.push(char::from(HEX[usize::from(byte & 15)]));
+    }
+}
+
+/// Some parsers would leave these out at either end, which could make a
+/// relative URL an absolute one.
+fn encode_separators_at_the_ends(url: &str) -> String {
+    // `[\p{Z}\x{85}\x{FEFF}]`
+    let is_separator = |c: char| {
+        matches!(c, '\u{85}' | '\u{FEFF}') || (c.is_whitespace() && !matches!(c, '\t'..='\r'))
+    };
+    let rest = url.trim_start_matches(is_separator);
+    let middle = rest.trim_end_matches(is_separator);
+    let mut out = String::with_capacity(url.len());
+    url[..url.len() - rest.len()]
+        .chars()
+        .for_each(|c| push_encoded(&mut out, c));
+    out.push_str(middle);
+    rest[middle.len()..]
+        .chars()
+        .for_each(|c| push_encoded(&mut out, c));
+    out
+}
+
+/// Keeps anything in an escaped destination which looks like an entity from
+/// being decoded, which could turn a relative URL into a `javascript:` one.
+/// Autolinks do not support this, as only some parsers decode entities in
+/// those.
+pub fn escape_entities(destination: &str) -> String {
+    let mut out = String::with_capacity(destination.len());
+    let mut parts = destination.split('&');
+    out.extend(parts.next());
+    for part in parts {
+        out.push('&');
+        let name = part.strip_prefix('#').unwrap_or(part);
+        let end = name.find(|c: char| !c.is_ascii_alphanumeric());
+        if end.is_some_and(|end| end > 0 && name[end..].starts_with(';')) {
+            out.push_str("amp;");
+        }
+        out.push_str(part);
     }
     out
 }

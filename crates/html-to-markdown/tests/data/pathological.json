@@ -1,12 +1,28 @@
 {
     "cases": [
         {
+            "name": "Slashes in the URL of a link",
+            "size": 160000,
+            "options": {},
+            "table": false,
+            "html": "992418289eeb96c56da7380f6b028f54437284b4",
+            "markdown": "7f3907c25febb7072edfaf4ca363ff371b2a10a6"
+        },
+        {
+            "name": "Exclamation marks before links inside of raw HTML",
+            "size": 20000,
+            "options": {},
+            "table": false,
+            "html": "79b5c5c34544aa849b87e959136a6949297b8f8e",
+            "markdown": "34b8f8d28f9b9190942ca25c53d660ad5a35114b"
+        },
+        {
             "name": "Backslashes before a code span",
             "size": 40000,
             "options": {},
             "table": false,
             "html": "e80860e5cfb47d3cd8e508f84682b8a68a6cd166",
-            "markdown": "7f3ebc9db75c48ece04cbd38cab4a8f38ca93711"
+            "markdown": "b5e5d787ec71ebc6d6f67df72b8749ffa9982b60"
         },
         {
             "name": "Large sibling before a list item",
@@ -15,6 +31,14 @@
             "table": false,
             "html": "6549b5df6706baa70878cc069afad55d4e53f9a2",
             "markdown": "b69d29b83c86799dc8a2e21e486345e333bda7f6"
+        },
+        {
+            "name": "Tables inside of nested tables",
+            "size": 4000,
+            "options": {},
+            "table": true,
+            "html": "48eb642a8102dd17d51779802ae450d6cb5937a7",
+            "markdown": "67813703c5ebb3b3735b59df5fa8cd26d4c7f946"
         },
         {
             "name": "Misplaced table cells",
@@ -81,6 +105,14 @@
             "table": false,
             "html": "93a90065af6a57d19994ee479e85665d84d3bad8",
             "markdown": "bee7a0b585f27470f230d9c1d5cd4c7170d364c5"
+        },
+        {
+            "name": "Line separators in a style",
+            "size": 40000,
+            "options": {},
+            "table": false,
+            "html": "73bf5404d76100b297a96ad0b43572d3a743d588",
+            "markdown": "5b339b75b9d38b335fd4d10dfdfcb73206635e41"
         },
         {
             "name": "Runs of emphasis broken up by removed ones",
@@ -157,6 +189,27 @@
             "table": false,
             "html": "d08f46a0c72108af52aa4605905e8802c560782d",
             "markdown": "dc8b38c0d2a16b59d79f5c47eec571c6fa48f77a"
+        },
+        {
+            "name": "Exclamation marks before links, each inside of a removed node",
+            "size": 20000,
+            "options": {
+                "strip_tags": true,
+                "remove_nodes": "span"
+            },
+            "table": false,
+            "html": "ffa25d8907faf1dcaae619abeb20c3a35413d9b6",
+            "markdown": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+        },
+        {
+            "name": "Exclamation marks before links, each at the start of a stripped tag after whitespace",
+            "size": 10000,
+            "options": {
+                "strip_tags": true
+            },
+            "table": false,
+            "html": "0307b8c729472054693134224455717977f4bf2b",
+            "markdown": "5eeb6f34e5906834346536707a91d9e5043ccf31"
         },
         {
             "name": "Removed code spans",
@@ -283,6 +336,101 @@
             "table": false,
             "html": "553cd8f0647ebdaa546f766eaa3329e1959cd0ad",
             "markdown": "79a8fb60e9f25f0277b016d71847c4bc3c7ae37a"
+        },
+        {
+            "name": "Stripped placeholder links inside of removed elements",
+            "size": 20000,
+            "options": {
+                "strip_placeholder_links": true,
+                "remove_nodes": "span"
+            },
+            "table": false,
+            "html": "94c312fda5e1fa45c5cda29b431e8b884aae90fc",
+            "markdown": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+        },
+        {
+            "name": "Dashes on a line of their own inside of nested tags",
+            "size": 10000,
+            "options": {
+                "strip_tags": true
+            },
+            "table": false,
+            "html": "3f615476406752dc3f81df5ab7c3adf1a0d7176a",
+            "markdown": "d05a4bf6ecd96f0c2df6c7a2b6b5e39e281c038a"
+        },
+        {
+            "name": "Removed elements after a large sibling",
+            "size": 10000,
+            "options": {
+                "strip_tags": true,
+                "remove_nodes": "s"
+            },
+            "table": false,
+            "html": "157d55562e9fbfd7a698ad30dd1620c2f7c3e856",
+            "markdown": "55b443b60176235ef09801153cca4e6da7494a0c"
+        },
+        {
+            "name": "Empty lists after a large sibling and other empty lists",
+            "size": 5000,
+            "options": {
+                "strip_tags": true
+            },
+            "table": false,
+            "html": "6ae0133802c9379fe6e5be8df1a20319600e3e4b",
+            "markdown": "4139e3e5c0a1a75a737f1dca217155e11b1bf18e"
+        },
+        {
+            "name": "Code after more than one of the same large sibling",
+            "size": 200000,
+            "options": {},
+            "table": false,
+            "html": "002d2f98bc9e4d4eb886fea25db2752f8e819f17",
+            "markdown": "692dfa37c3157ad3761afb88a934e3fdfbfe9d87"
+        },
+        {
+            "name": "Nested code after a URL",
+            "size": 60,
+            "options": {},
+            "table": false,
+            "html": "7d136bc8eaa8f9f5e4baab2ec9f0e9f33cd10453",
+            "markdown": "b916ab3804f0d669d496a80c7be919a31f22019d"
+        },
+        {
+            "name": "Nested code with text at each level",
+            "size": 60,
+            "options": {},
+            "table": false,
+            "html": "ed70d80df6d03eb785b5c718c42a63ac03e00251",
+            "markdown": "930da7ffad96c44c64cd8012ede4c2b3490bce34"
+        },
+        {
+            "name": "Runs of backticks of many different lengths in code",
+            "size": 1000000,
+            "options": {},
+            "table": false,
+            "html": "04a5013efef81aec3272ccb7819eff939e7d3e31",
+            "markdown": "f32ac82a2f4465da9b1dc4803ef8eb55faf71120"
+        },
+        {
+            "name": "Empty lists after a large sibling which grows when escaped",
+            "size": 180000,
+            "options": {
+                "strip_tags": true
+            },
+            "table": false,
+            "html": "bcee7d24f4c006881e1f7005f3f54473b8bc4967",
+            "markdown": "63c27781b158dd7a76cbe7d57bdba1e04ef7a5d4"
+        },
+        {
+            "name": "Comments in captions after a large sibling",
+            "size": 5000,
+            "options": {
+                "strip_tags": true,
+                "preserve_comments": true
+            },
+            "table": true,
+            "html": "fcb797b5cd8b01c3fe768591ec52190aae64da71",
+            "markdown": "fffbd97bee324232124177f2f7a7df0952e1c0eb"
         },
         {
             "name": "No-break spaces at the end of nested blockquotes",

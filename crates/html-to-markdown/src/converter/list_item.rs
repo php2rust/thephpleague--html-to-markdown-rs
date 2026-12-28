@@ -22,6 +22,7 @@ impl Engine<'_> {
             return Ok(nesting_limit::unwrap(&self.dom, id, value));
         }
         let value = if is_indented {
+            let value = value.replace("\r\n", "\n").replace('\r', "\n");
             trim(&value.replace('\n', "\n    ")).to_owned()
         } else {
             trim(value).to_owned()
@@ -36,7 +37,7 @@ impl Engine<'_> {
             && !self
                 .dom
                 .parent(id)
-                .is_some_and(|list| preceding_markdown::ends_in_blank_line(&self.dom, list))
+                .is_some_and(|list| self.starts_after_blank_line(list))
         {
             "\n"
         } else {
@@ -46,17 +47,26 @@ impl Engine<'_> {
         // If parent is an ol, use numbers, otherwise, use dashes
         if self.dom.parent_tag(id).unwrap_or("ul") == "ul" {
             let style = self.list_item_style(level == 0 && is_first)?;
-            return Ok(format!("{prefix}{style} {value}\n"));
+            let marker = pad_marker(style, &value, is_indented);
+            return Ok(format!("{prefix}{marker}{value}\n"));
         }
-        let marker = format!("{}. ", self.list_item_number(id));
+        let number = format!("{}.", self.list_item_number(id));
+        let marker = pad_marker(&number, &value, is_indented);
         // The lines after the first only belong to the item when indented as
         // far as the end of its marker
-        if is_indented && marker.len() > 4 {
-            let indentation = format!("\n{}", " ".repeat(marker.len()));
+        if is_indented && number.len() + 1 > 4 {
+            let indentation = format!("\n{}", " ".repeat(number.len() + 1));
             let value = value.replace("\n    ", &indentation);
             return Ok(format!("{prefix}{marker}{value}\n"));
         }
         Ok(format!("{prefix}{marker}{value}\n"))
+    }
+
+    /// Whitespace after a blank line would indent the marker, but not the
+    /// lines after it.
+    fn starts_after_blank_line(&self, list: NodeId) -> bool {
+        preceding_markdown::ends_in_blank_line(&self.dom, list)
+            && preceding_markdown::end_of_siblings(&self.dom, list, &mut 0).last() == Some(b'\n')
     }
 
     fn list_item_style(&mut self, starts_list: bool) -> Result<&str, Thrown> {
@@ -91,4 +101,28 @@ impl Engine<'_> {
             .filter(|number| (0..=999_999_999).contains(number))
             .unwrap_or(position)
     }
+}
+
+/// `getMarker()`: an item's contents start right after its marker. When that
+/// is a code block, any further indentation of the lines after it would become
+/// part of the code, so the block has to start just as far in as they do.
+fn pad_marker(marker: &str, value: &str, is_indented: bool) -> String {
+    let is_known = matches!(marker, "-" | "*" | "+")
+        || marker
+            .strip_suffix('.')
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+    if is_indented && is_known && starts_with_code_block(value) {
+        format!("{:<4}", format!("{marker} "))
+    } else {
+        format!("{marker} ")
+    }
+}
+
+/// ``/^`{3,}[^`\n]*\n/``.
+fn starts_with_code_block(value: &str) -> bool {
+    let info = value.trim_start_matches('`');
+    value.len() - info.len() >= 3
+        && info
+            .find(['`', '\n'])
+            .is_some_and(|end| info[end..].starts_with('\n'))
 }

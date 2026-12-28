@@ -22,7 +22,28 @@ impl Engine<'_> {
         } else {
             ""
         };
-        format!("{separator}<!--{}-->", on_one_line(&value))
+        // Some parsers do not recognize every comment, such as a very long one
+        // or one after code with a `<!--` in it, and would take these for
+        // actual tags, links and code, along with whatever is around the
+        // comment. Any other brackets are left alone, such as in the
+        // attributes of WordPress blocks.
+        let mut text = on_one_line(&value).replace('<', "&lt;");
+        if ["`", "![", "](", "][", "]:"]
+            .iter()
+            .any(|syntax| text.contains(syntax))
+        {
+            text = text
+                .replace('[', "&#91;")
+                .replace(']', "&#93;")
+                .replace('`', "&#96;");
+        }
+        // Right after a table row, a `|` would start another cell, ending the
+        // comment. That can happen anywhere, as whatever is around a table
+        // could trim the blank line after it.
+        if self.flattens_table_cells {
+            text = text.replace('|', "&#124;");
+        }
+        format!("{separator}<!--{text}-->")
     }
 }
 

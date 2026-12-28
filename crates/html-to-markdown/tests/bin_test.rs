@@ -1,4 +1,4 @@
-//! tests/BinTest.php of league/html-to-markdown 5.2.7.
+//! tests/BinTest.php of league/html-to-markdown 5.2.8.
 //!
 //! Upstream: league/html-to-markdown tests/BinTest.php
 

@@ -27,14 +27,15 @@ const DEFAULT_CONVERTER: &str = "_default";
 #[derive(Clone)]
 enum Entry {
     BuiltIn(BuiltInConverter),
-    Added(SharedConverter),
+    /// With the converter of the package which it extends.
+    Added(SharedConverter, Option<BuiltInConverter>),
 }
 
 impl fmt::Debug for Entry {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::BuiltIn(converter) => converter.fmt(f),
-            Self::Added(_) => f.write_str("Added"),
+            Self::Added(..) => f.write_str("Added"),
         }
     }
 }
@@ -111,16 +112,16 @@ impl Environment {
         reason = "each tag shares the converter object, as in PHP"
     )]
     pub fn add_converter(&mut self, converter: &SharedConverter) -> Result<(), Thrown> {
-        let tags = {
+        let (tags, parent) = {
             let mut c = converter.lock().map_err(|_| poisoned())?;
             if let Some(aware) = c.as_configuration_aware() {
                 aware.set_config(self.config.clone());
             }
-            c.get_supported_tags()
+            (c.get_supported_tags(), c.extends())
         };
         for tag in tags {
             self.converters
-                .insert(tag, Entry::Added(Arc::clone(converter)));
+                .insert(tag, Entry::Added(Arc::clone(converter), parent));
         }
         Ok(())
     }
@@ -136,7 +137,7 @@ impl Environment {
                 Converter::BuiltIn(BuiltInConverter::Default),
                 |entry| match entry {
                     Entry::BuiltIn(converter) => Converter::BuiltIn(*converter),
-                    Entry::Added(converter) => Converter::Added(converter),
+                    Entry::Added(converter, parent) => Converter::Added(converter, *parent),
                 },
             )
     }

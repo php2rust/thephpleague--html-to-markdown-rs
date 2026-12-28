@@ -25,6 +25,7 @@ use std::sync::{Arc, Mutex};
 use php2rs_compatibility_tools::value::Thrown;
 
 use crate::Configuration;
+pub use crate::converter::BuiltInConverter;
 
 /// `ElementInterface`: a node of the document being converted.
 pub trait ElementInterface {
@@ -37,6 +38,12 @@ pub trait ElementInterface {
     /// `getTagName()`: `#text` for a node already converted.
     fn get_tag_name(&self) -> String;
     /// `getValue()`: the node's text content.
+    ///
+    /// For most elements, this has already been converted to Markdown once
+    /// the element's own converter is called. It is the original text,
+    /// without any escaping, for text, comments, `<code>`, `<pre>`,
+    /// `<script>`, `<style>` and other tags whose contents are not parsed as
+    /// HTML, and for any element in a [`PreConverterInterface`].
     fn get_value(&self) -> String;
     /// `hasParent()`.
     fn has_parent(&self) -> bool;
@@ -69,7 +76,11 @@ pub trait ElementInterface {
 
 /// `ConverterInterface`: turns the elements of some tags into Markdown.
 pub trait ConverterInterface: Send {
-    /// `convert($element)`.
+    /// `convert($element)`: the element as Markdown.
+    ///
+    /// The result is output as Markdown, so the converter is responsible for
+    /// escaping anything it adds, and for keeping the element's contents safe
+    /// in it.
     ///
     /// # Errors
     ///
@@ -78,6 +89,14 @@ pub trait ConverterInterface: Send {
 
     /// `getSupportedTags()`.
     fn get_supported_tags(&self) -> Vec<String>;
+
+    /// The built-in converter which the converter extends, as a PHP class
+    /// can: `$converter instanceof DivConverter`. The conversion then takes
+    /// the converter's output for what that one would have output. It has no
+    /// effect on the methods.
+    fn extends(&self) -> Option<BuiltInConverter> {
+        None
+    }
 
     /// `$converter instanceof PreConverterInterface`.
     fn as_pre_converter(&mut self) -> Option<&mut dyn PreConverterInterface> {

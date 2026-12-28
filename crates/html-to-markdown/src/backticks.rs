@@ -4,6 +4,15 @@
 
 use std::collections::HashSet;
 
+/// Parsers take a longer run of backticks for text rather than the start of a
+/// code span. The limit of cmark is 80, but others have a lower one, such as
+/// md4c.
+pub const MAX_SPAN_DELIMITER_LENGTH: usize = 31;
+
+/// cmark ends a code block with a longer fence at any run of at least this
+/// many.
+pub const MAX_FENCE_LENGTH: usize = 255;
+
 fn run_lengths(content: &str) -> impl Iterator<Item = usize> + '_ {
     content
         .split(|c| c != '`')
@@ -15,7 +24,8 @@ pub fn longest_run(content: &str) -> usize {
     run_lengths(content).max().unwrap_or(0)
 }
 
-/// A fence which cannot be closed by anything inside of the given content.
+/// A fence which cannot be closed by anything inside of the given content,
+/// unless it is over the maximum length.
 pub fn fence_for(content: &str) -> String {
     "`".repeat(3.max(longest_run(content) + 1))
 }

@@ -7,6 +7,7 @@ use std::iter;
 use super::{comment, emphasis};
 use crate::dom::NodeId;
 use crate::engine::Engine;
+use crate::raw_html;
 
 /// How what has been output before a break ends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,28 +26,10 @@ enum After {
     Other,
 }
 
-/// `escapesListMarker($parent, $nextValue)`: whether a break inside of the
-/// parent escapes what follows it, as that would start a list item.
-pub fn escapes_list_marker(parent_tag: Option<&str>, next_value: &str) -> bool {
-    parent_tag == Some("li")
-        && ["- ", "* ", "+ "]
-            .iter()
-            .any(|marker| next_value.starts_with(marker))
-}
-
 impl Engine<'_> {
     pub(super) fn hard_break(&self, id: NodeId) -> String {
-        if let Some(inside_emphasis) = self.break_inside_emphasis(id) {
-            return inside_emphasis;
-        }
-        let mut line_break = self.line_break().to_owned();
-        if let Some(next) = self.dom.next_node(id)
-            && !self.starts_with_code(next)
-            && escapes_list_marker(self.dom.parent_tag(id), &self.dom.value(next))
-        {
-            line_break.push('\\');
-        }
-        line_break
+        self.break_inside_emphasis(id)
+            .unwrap_or_else(|| self.line_break().to_owned())
     }
 
     /// Inside of emphasis, a line break after another one would make a blank
@@ -90,7 +73,8 @@ impl Engine<'_> {
             // Anything else it is the first thing inside of comes before it
             // on the line, such as a tag kept as HTML
             let tag = self.dom.tag_name(node);
-            if node != id && !emphasis::TAGS.contains(&tag) && (!strips_tags || tag == "a") {
+            let is_left_out = (strips_tags && tag != "a") || !raw_html::is_valid_tag_name(tag);
+            if node != id && !emphasis::TAGS.contains(&tag) && !is_left_out {
                 return Before::Other;
             }
             for value in self.dom.preceding_sibling_values(node) {
@@ -139,11 +123,5 @@ impl Engine<'_> {
             }
         }
         After::Other
-    }
-
-    /// A backslash before a code span would escape its delimiter.
-    fn starts_with_code(&self, id: NodeId) -> bool {
-        iter::successors(Some(id), |&node| self.dom.first_child(node))
-            .any(|node| self.dom.tag_name(node) == "code")
     }
 }

@@ -1,4 +1,4 @@
-//! tests/EnvironmentTest.php of league/html-to-markdown 5.2.7, and the
+//! tests/EnvironmentTest.php of league/html-to-markdown 5.2.8, and the
 //! conversions with other environments and options that
 //! `oracle/recorders/html_to_markdown_environment.php` recorded from PHP
 //! (`data/environment.json`).

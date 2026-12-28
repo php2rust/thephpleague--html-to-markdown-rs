@@ -1,7 +1,7 @@
 [package]
 name = "php2rs-thephpleague-html-to-markdown"
 # This crate's own version, then the version of league/html-to-markdown it ports.
-version = "0.1.0+5.2.7"
+version = "0.1.0+5.2.8"
 edition = "2024"
 license = "MIT"
 # Not published before the owner's decision.

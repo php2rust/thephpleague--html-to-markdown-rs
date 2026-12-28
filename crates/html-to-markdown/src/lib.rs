@@ -1,4 +1,4 @@
-//! Port of league/html-to-markdown 5.2.7 (`League\HTMLToMarkdown`).
+//! Port of league/html-to-markdown 5.2.8 (`League\HTMLToMarkdown`).
 //!
 //! `HtmlConverter`, its `Configuration`, `Element` and the converters of
 //! the default environment, plus `TableConverter` (what twig/markdown-extra's
@@ -24,6 +24,7 @@ mod dom;
 mod element;
 mod email;
 mod emphasis_neighbors;
+mod encodings;
 mod engine;
 mod environment;
 pub mod interfaces;
@@ -107,6 +108,11 @@ impl HtmlConverter {
         }
     }
 
+    /// `getEnvironment()->addConverter(new CodeConverter())` and the like.
+    pub fn add_built_in_converter(&mut self, converter: BuiltInConverter) {
+        self.environment.add_built_in_converter(converter);
+    }
+
     /// `getEnvironment()`.
     #[must_use]
     pub const fn environment(&self) -> &Environment {
@@ -175,12 +181,12 @@ impl HtmlConverter {
         let root = dom.element(root);
         let mut engine = Engine::new(dom, &self.environment, &mut self.state)?;
         engine.convert_children(root)?;
-        Ok(sanitize(&engine.dom.markdown()).as_bytes().to_vec())
+        Ok(sanitize(&engine.dom.markdown()))
     }
 }
 
 /// `HtmlConverter::sanitize()` on the decoded document.
-fn sanitize(markdown: &str) -> &str {
+fn sanitize(markdown: &str) -> Vec<u8> {
     let mut markdown = text::trim(markdown);
     // In the order they are expected
     for tag in [
@@ -193,5 +199,39 @@ fn sanitize(markdown: &str) -> &str {
         };
         markdown = without.unwrap_or(markdown);
     }
-    markdown.trim_matches(['\n', '\r', '\0', '\x0B'])
+    let mut markdown = markdown
+        .trim_matches(['\n', '\r', '\0', '\x0B'])
+        .as_bytes()
+        .to_vec();
+    if let Some(start) = front_matter_start(&markdown) {
+        markdown[start..start + 3].copy_from_slice(b"***");
+    }
+    markdown
+}
+
+/// Where the `---` is which everything up to another one of these, or `...`,
+/// would be taken for front matter after, and left out along with the start of
+/// any code block which that one is inside of.
+///
+/// Some parsers ignore a byte order mark before the first, and take any of
+/// these bytes for a line break before the other, even as part of a character
+/// such as `Å`.
+fn front_matter_start(markdown: &[u8]) -> Option<usize> {
+    let start = if markdown.starts_with(b"\xEF\xBB\xBF") {
+        3
+    } else {
+        0
+    };
+    let line = markdown[start..].strip_prefix(b"---")?;
+    let spaces = line
+        .iter()
+        .take_while(|&&b| matches!(b, b' ' | b'\t'))
+        .count();
+    let rest = &line[spaces..];
+    (rest.starts_with(b"\n")
+        && rest.windows(4).any(|end| {
+            matches!(end[0], b'\n' | b'\r' | 0x0b | 0x0c | 0x85)
+                && matches!(&end[1..], b"---" | b"...")
+        }))
+    .then_some(start)
 }
