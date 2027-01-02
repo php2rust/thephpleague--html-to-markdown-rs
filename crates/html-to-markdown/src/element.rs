@@ -5,10 +5,9 @@
 
 use std::borrow::Cow;
 
-use php2rs_compatibility_tools::value::html;
-
 use crate::dom::{Dom, Kind, NodeId};
 use crate::interfaces::ElementInterface;
+use crate::raw_html;
 use crate::text::trim;
 
 /// A node which is being converted, as `HtmlConverter` made its `Element`:
@@ -95,7 +94,9 @@ impl Dom {
         match self.kind(id) {
             Kind::Document => Cow::Borrowed(""),
             Kind::Text(text) | Kind::Cdata(text) | Kind::Comment(text) => Cow::Borrowed(text),
-            Kind::ProcessingInstruction { data, .. } => Cow::Borrowed(data),
+            Kind::ProcessingInstruction { data, .. } => {
+                Cow::Borrowed(data.as_deref().unwrap_or_default())
+            }
             Kind::Element { .. } => {
                 let mut children = self.children(id);
                 if let (Some(child), None) = (children.next(), children.next())
@@ -134,6 +135,10 @@ impl Dom {
         }
     }
 
+    fn has_attribute(&self, id: NodeId, name: &str) -> bool {
+        self.attributes(id).iter().any(|(n, _)| n == name)
+    }
+
     /// `getAttribute($name)`: `""` when it is not set.
     pub fn attribute(&self, id: NodeId, name: &str) -> &str {
         self.attributes(id)
@@ -149,6 +154,96 @@ impl Dom {
         self.detach(other);
     }
 
+    /// `getProcessingInstruction()`: `saveHTML()` of one, whose value alone
+    /// would lose the opening target, such as `<?php`.
+    pub fn processing_instruction(&self, id: NodeId) -> Option<String> {
+        match self.kind(id) {
+            Kind::ProcessingInstruction { target, data } => Some(data.as_ref().map_or_else(
+                || format!("<?{target}>"),
+                |data| format!("<?{target} {data}>"),
+            )),
+            _ => None,
+        }
+    }
+
+    /// `unwrapDescendants($tagNames)`: replaces any elements with the given
+    /// names inside of this one with their contents, other than those in a
+    /// block or code.
+    pub fn unwrap_descendants(&mut self, id: NodeId, names: &[&str]) {
+        let mut child = self.first_child(id);
+        while let Some(node) = child {
+            if names.contains(&self.tag_name(node)) {
+                child = self.first_child(node).or_else(|| self.next_sibling(node));
+                while let Some(inner) = self.first_child(node) {
+                    self.insert_before(inner, node);
+                }
+                self.detach(node);
+                continue;
+            }
+            let tag = self.tag_name(node);
+            if tag != "code" && !raw_html::is_block_tag(tag) {
+                self.unwrap_descendants(node, names);
+            }
+            child = self.next_sibling(node);
+        }
+    }
+
+    /// `numberListItems()`: numbers the items of a list with a `reversed` or
+    /// `value` attribute as browsers do. This has to be done before any of
+    /// them are converted, as the others cannot be looked at after that.
+    pub fn number_list_items(&mut self, id: NodeId) {
+        let is_reversed = self.has_attribute(id, "reversed");
+        let items: Vec<NodeId> = self
+            .children(id)
+            .filter(|&child| self.tag_name(child) == "li")
+            .collect();
+        if !is_reversed && !items.iter().any(|&item| self.has_attribute(item, "value")) {
+            return;
+        }
+        let first = if is_reversed {
+            i64::try_from(items.len()).unwrap_or(i64::MAX)
+        } else {
+            1
+        };
+        let mut number = parse_integer(self.attribute(id, "start")).unwrap_or(first);
+        let mut numbers = Vec::with_capacity(items.len());
+        for &item in &items {
+            number = parse_integer(self.attribute(item, "value")).unwrap_or(number);
+            // Markdown has no marker for this, and numbering only some of
+            // the items would be misleading
+            if !(0..=999_999_999).contains(&number) {
+                return;
+            }
+            numbers.push((item, number));
+            number += if is_reversed { -1 } else { 1 };
+        }
+        for (item, number) in numbers {
+            self.set_list_number(item, number);
+        }
+    }
+
+    /// `containsBlock()`: whether there is a block-level element anywhere
+    /// inside of this one. It has to be marked for this to still be known
+    /// once those have been converted.
+    pub fn contains_block(&self, id: NodeId) -> bool {
+        self.is_marked_as_around_block(id) || self.has_block_inside(id)
+    }
+
+    fn has_block_inside(&self, id: NodeId) -> bool {
+        self.children(id).any(|child| {
+            // None of the tags inside of code are output
+            matches!(self.kind(child), Kind::Element { name, .. }
+                if name != "code" && (raw_html::is_block_tag(name) || self.has_block_inside(child)))
+        })
+    }
+
+    /// `insertTextBefore($text)`.
+    pub fn insert_text_before(&mut self, id: NodeId, text: &str) -> NodeId {
+        let node = self.create(Kind::Text(text.to_owned()));
+        self.insert_before(node, id);
+        node
+    }
+
     /// `getChildren()`.
     pub fn child_elements(&self, id: NodeId) -> Vec<ElementRef> {
         self.children(id).map(|child| self.element(child)).collect()
@@ -157,7 +252,7 @@ impl Dom {
     /// `getLevelsInside($tagNames, $withoutTagNames)`: how many levels up the
     /// outermost ancestor with one of the names is, out of those before any
     /// block, or 0 if there is none, or if one of them has any of the other
-    /// names.
+    /// names. Any marked as being around a block do not count.
     pub fn levels_inside(&self, id: NodeId, names: &[&str], without: &[String]) -> usize {
         let mut levels = 0;
         for (level, ancestor) in self.ancestors(id).enumerate() {
@@ -168,7 +263,7 @@ impl Dom {
             if without.iter().any(|n| n == name) {
                 return 0;
             }
-            if names.contains(&name) {
+            if names.contains(&name) && !self.is_marked_as_around_block(ancestor) {
                 levels = level + 1;
             }
         }
@@ -319,7 +414,7 @@ impl Dom {
             Kind::ProcessingInstruction { target, data } => {
                 out.push_str("<?");
                 out.push_str(target);
-                if !data.is_empty() {
+                if let Some(data) = data.as_deref().filter(|data| !data.is_empty()) {
                     out.push(' ');
                     out.push_str(&data.replace('\r', "&#xD;"));
                 }
@@ -352,61 +447,25 @@ impl Dom {
             }
         }
     }
+}
 
-    /// `html_entity_decode()` of [`Self::children_as_string`] without the
-    /// tags of the elements with one of the names. Decoding undoes the
-    /// escaping of text and attributes, so only a processing instruction,
-    /// which is not escaped, has anything to decode.
-    pub fn content_without_tags(&self, id: NodeId, names: &[&str]) -> String {
-        let mut out = String::new();
-        self.push_content(id, names, &mut out);
-        if matches!(self.kind(id), Kind::ProcessingInstruction { .. }) {
-            out.push('\n');
-        }
-        out
-    }
-
-    fn push_content(&self, id: NodeId, names: &[&str], out: &mut String) {
-        match self.kind(id) {
-            Kind::Text(text) | Kind::Cdata(text) => out.push_str(text),
-            Kind::Comment(_) => {}
-            Kind::ProcessingInstruction { .. } => {
-                let mut instruction = String::new();
-                self.push_canonical(id, true, &mut instruction);
-                out.push_str(&String::from_utf8_lossy(&html::html_entity_decode(
-                    instruction.as_bytes(),
-                )));
-            }
-            Kind::Document => {
-                for child in self.children(id) {
-                    self.push_content(child, names, out);
-                }
-            }
-            Kind::Element { name, attributes } => {
-                let has_tags = !names.contains(&name.as_str());
-                if has_tags {
-                    out.push('<');
-                    out.push_str(name);
-                    for (name, value) in sorted(attributes) {
-                        out.push(' ');
-                        out.push_str(name);
-                        out.push_str("=\"");
-                        out.push_str(value);
-                        out.push('"');
-                    }
-                    out.push('>');
-                }
-                for child in self.children(id) {
-                    self.push_content(child, names, out);
-                }
-                if has_tags {
-                    out.push_str("</");
-                    out.push_str(name);
-                    out.push('>');
-                }
-            }
-        }
-    }
+/// `parseInteger()`: browsers ignore anything after the digits, and any number
+/// which does not fit in 32 bits.
+fn parse_integer(value: &str) -> Option<i64> {
+    let value = value.trim_start_matches([' ', '\t', '\n', '\x0C', '\r']);
+    let digits = value.strip_prefix(['-', '+']).unwrap_or(value);
+    let end = digits
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(digits.len());
+    let number: i64 = digits[..end].parse().ok()?;
+    let number = if value.starts_with('-') {
+        -number
+    } else {
+        number
+    };
+    (-2_147_483_648..=2_147_483_647)
+        .contains(&number)
+        .then_some(number)
 }
 
 /// The attributes in the order of canonical XML.

@@ -35,7 +35,8 @@ pub enum Kind {
     Comment(String),
     ProcessingInstruction {
         target: String,
-        data: String,
+        /// None where the target is all there is.
+        data: Option<String>,
     },
 }
 
@@ -53,6 +54,11 @@ struct Node {
     counted: Cell<Option<(NodeId, i64)>>,
     /// For long text, all of it that matters to what comes after.
     shortened: Option<String>,
+    /// `AROUND_BLOCK`: whether the element had a block-level one in it, which
+    /// its children do not tell once those have been converted.
+    is_around_block: bool,
+    /// `LIST_NUMBER`: the number of an item in a list with its own numbering.
+    list_number: Option<i64>,
 }
 
 /// The document.
@@ -115,7 +121,7 @@ impl Dom {
                 HtmlKind::ProcessingInstruction { target, data } if inside_code => {
                     Kind::ProcessingInstruction {
                         target: target.clone(),
-                        data: data.clone().unwrap_or_default(),
+                        data: data.clone(),
                     }
                 }
                 HtmlKind::Document
@@ -146,6 +152,8 @@ impl Dom {
             next: None,
             counted: Cell::new(None),
             shortened,
+            is_around_block: false,
+            list_number: None,
         });
         self.nodes.len() - 1
     }
@@ -162,12 +170,34 @@ impl Dom {
         self.nodes[id].first_child
     }
 
+    pub fn last_child(&self, id: NodeId) -> Option<NodeId> {
+        self.nodes[id].last_child
+    }
+
     pub fn previous_sibling(&self, id: NodeId) -> Option<NodeId> {
         self.nodes[id].previous
     }
 
     pub fn next_sibling(&self, id: NodeId) -> Option<NodeId> {
         self.nodes[id].next
+    }
+
+    pub fn is_marked_as_around_block(&self, id: NodeId) -> bool {
+        self.nodes[id].is_around_block
+    }
+
+    /// `markAsAroundBlock($isAroundBlock)`.
+    pub fn mark_as_around_block(&mut self, id: NodeId, is_around_block: bool) {
+        self.nodes[id].is_around_block = is_around_block;
+    }
+
+    /// `getAttribute(Element::LIST_NUMBER)`.
+    pub fn list_number(&self, id: NodeId) -> Option<i64> {
+        self.nodes[id].list_number
+    }
+
+    pub fn set_list_number(&mut self, id: NodeId, number: i64) {
+        self.nodes[id].list_number = Some(number);
     }
 
     pub(crate) fn counted_children(&self, id: NodeId) -> &Cell<Option<(NodeId, i64)>> {
@@ -315,7 +345,7 @@ impl Dom {
     }
 
     /// Every node of the tree, in document order.
-    fn descendants(&self) -> impl Iterator<Item = NodeId> + '_ {
+    pub fn descendants(&self) -> impl Iterator<Item = NodeId> + '_ {
         iter::successors(Some(DOCUMENT), |&id| self.next_node(id))
     }
 

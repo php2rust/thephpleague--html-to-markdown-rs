@@ -21,7 +21,7 @@ they are not intended to be installed in an existing PHP application as
 package substitutes. Supported behavior is limited to each project's
 documented scope.
 
-An unofficial Rust port of [league/html-to-markdown](https://github.com/thephpleague/html-to-markdown) 5.2.8. The upstream revision is pinned in `parity/packages.tsv`; each crate's README lists its contract, and [docs/differences.md](docs/differences.md) the known differences from PHP.
+An unofficial Rust port of [league/html-to-markdown](https://github.com/thephpleague/html-to-markdown) 5.4.0. The upstream revision is pinned in `parity/packages.tsv`; each crate's README lists its contract, and [docs/differences.md](docs/differences.md) the known differences from PHP.
 
 | Directory | Crate | Ports |
 |---|---|---|

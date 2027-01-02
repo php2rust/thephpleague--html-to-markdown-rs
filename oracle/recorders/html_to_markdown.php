@@ -88,6 +88,17 @@ class TestCase
         self::check(is_string($actual), 'a string', $actual);
     }
 
+    public function assertCount(int $count, array $actual): void
+    {
+        self::check($count === \count($actual), $count, $actual);
+    }
+
+    // Only the converters of the tests are stubs here.
+    public function createStub(string $class): \League\HTMLToMarkdown\Converter\ConverterInterface
+    {
+        return new \League\HTMLToMarkdown\Test\StubConverter();
+    }
+
     public function fail(): never
     {
         throw new \LogicException('PHP fails its own test');
@@ -101,6 +112,52 @@ class TestCase
 }
 
 namespace League\HTMLToMarkdown\Test {
+final class StubConverter implements \League\HTMLToMarkdown\Converter\ConverterInterface
+{
+    private array $tags = [];
+    private \Closure $convert;
+    private string $method = '';
+
+    public function method(string $name): self
+    {
+        $this->method = $name;
+
+        return $this;
+    }
+
+    public function willReturn($value): void
+    {
+        if ('getSupportedTags' === $this->method) {
+            $this->tags = $value;
+        } else {
+            $this->convert = fn () => $value;
+        }
+    }
+
+    public function willReturnCallback(\Closure $convert): void
+    {
+        $this->convert = $convert;
+    }
+
+    public function convert(\League\HTMLToMarkdown\ElementInterface $element): string
+    {
+        return ($this->convert)($element);
+    }
+
+    public function getSupportedTags(): array
+    {
+        return $this->tags;
+    }
+
+    public function describe(): array
+    {
+        $output = $this->convert(new \League\HTMLToMarkdown\Element(new \DOMText('value')));
+        $around = explode('value', $output);
+
+        return ['custom' => $this->tags] + (1 === \count($around) ? ['returns' => base64_encode($output)] : ['wraps_in' => array_map('base64_encode', $around)]);
+    }
+}
+
 final class RecordingHtmlConverter extends \League\HTMLToMarkdown\HtmlConverter
 {
     public static array $records = [];
@@ -135,29 +192,67 @@ final class RecordingHtmlConverter extends \League\HTMLToMarkdown\HtmlConverter
     // What a converter of the tests does, or null when it cannot be recorded.
     private static function describe(object $converter): ?array
     {
+        if ($converter instanceof StubConverter) {
+            return $converter->describe();
+        }
         $class = new \ReflectionClass($converter);
         if (!$class->isAnonymous()) {
             return ['built_in' => $class->getShortName()];
         }
-        $custom = ['custom' => $converter->getSupportedTags()];
+        // The port has no class to extend, so it cannot have another getNormTag()
+        // or run a converter of the package by itself.
+        if ($class->hasProperty('converter') || $class->hasMethod('getNormTag') && $class->getMethod('getNormTag')->class === $class->name) {
+            return null;
+        }
+        // setFinalMarkdown() has no effect in a pre-converter of the port
+        if ($class->hasMethod('preConvert') && $class->getMethod('preConvert')->class === $class->name) {
+            return null;
+        }
+        $custom = ['custom' => array_values($converter->getSupportedTags())];
+        for ($parent = $class->getParentClass(); $parent; $parent = $parent->getParentClass()) {
+            if (str_starts_with($parent->name, 'League\\HTMLToMarkdown\\Converter\\')) {
+                $custom['extends'] = $parent->getShortName();
+                break;
+            }
+        }
         $method = $class->getMethod('convert');
         if ($method->class !== $class->name) {
-            return $custom + ['extends' => (new \ReflectionClass($method->class))->getShortName()];
+            return $custom;
         }
         $body = implode('', \array_slice(explode("\n", self::$source), $method->getStartLine(), $method->getEndLine() - $method->getStartLine()));
-        $body = trim($body, "{} \t\n");
+        $body = preg_replace('~\s+~', ' ', trim($body, "{} \t\n"));
+        if (str_contains($body, '(new ') || str_contains($body, 'new DefaultConverter()')) {
+            return null;
+        }
 
-        return match (true) {
-            str_starts_with($body, 'return $this->output;') => $custom + ['returns' => base64_encode((new \ReflectionProperty($converter, 'output'))->getValue($converter))],
-            str_starts_with($body, "return '\\\\';") => $custom + ['returns' => base64_encode('\\')],
-            str_starts_with($body, "return '__' . \$element->getValue() . '__';") => $custom + ['wraps_in' => base64_encode('__')],
-            str_starts_with($body, "return '`' . \$element->getValue() . '`';") => $custom + ['wraps_in' => base64_encode('`')],
-            str_starts_with($body, 'return \trim($element->getValue());') => $custom + ['trims' => true],
-            str_starts_with($body, "throw new \RuntimeException('Failed');") => $custom + ['throws' => base64_encode('Failed')],
-            $class->hasProperty('converter') => null,
+        return $custom + match (true) {
+            str_starts_with($body, 'return $this->output;') => ['returns' => base64_encode((new \ReflectionProperty($converter, 'output'))->getValue($converter))],
+            1 === preg_match('~^return (\'[^\'$]*\'|"(?:[^"$\\\\]|\\\\.)*");$~', $body) => ['returns' => base64_encode(eval($body))],
+            1 === preg_match("~^return '([^']+)' \\. \\\$element->getValue\\(\\) \\. '([^']+)';$~", $body, $m) => ['wraps_in' => [base64_encode($m[1]), base64_encode($m[2])]],
+            str_starts_with($body, 'return \trim($element->getValue());') => ['trims' => true],
+            str_starts_with($body, "throw new \RuntimeException('Failed');") => ['throws' => base64_encode('Failed')],
+            // The test has the same one by this name
+            isset(self::BEHAVIOURS[$body]) => ['behaviour' => self::BEHAVIOURS[$body]],
             default => throw new \LogicException("The recorder does not know this converter: $body"),
         };
     }
+
+    private const BEHAVIOURS = [
+        'return $element->getValue();' => 'value',
+        "return \$element->getAttribute('style') === '' ? parent::convert(\$element) : \$element->getValue();" => 'value of a styled one',
+        "return \$this->isRemoved() ? '' : \$this->getStyle() . \$element->getValue() . \$this->getStyle();" => 'in equals signs',
+        "if (\$element->getValue() === 'error') { throw new \LogicException(); } return \$element->getValue() === 'html' ? \$element->getChildrenAsString() . \"\\n\" : parent::convert(\$element);" => 'an error or the HTML of an item',
+        "return \str_replace(\"- \\n\", \"-\\t\\n\", parent::convert(\$element));" => 'a tab after the marker',
+        "return \$element->getAttribute('class') === 'layout' ? \$element->getValue() : parent::convert(\$element);" => 'value of a layout table',
+        "return \$element->isDescendantOf('table') && ! \$element->isDescendantOf('td') ? \$element->getValue() : parent::convert(\$element);" => 'value of a table outside of a td',
+        "return \$element->getAttribute('class') === 'space' ? ' ' : parent::convert(\$element);" => 'a space for a break',
+        "\$code = \$element->getValue(); return \strpos(\$code, '```') === 0 ? \$code . \"\\n\\n\" : \"~~~\\n\" . \$code . \"\\n~~~\\n\\n\";" => 'a fence of tildes',
+        "return '**' . \\trim(\$element->getChildren()[0]->getValue()) . \"**\\n\\n\" . parent::convert(\$element);" => 'the first child in bold',
+        "return \"````php {.b}\\n\" . \$element->getValue() . \"\\n````\";" => 'a fence with a class',
+        "return \str_replace('```php', '```custom', parent::convert(\$element));" => 'another language',
+        "return '| ' . \\rtrim(\$element->getValue()) . ' ';" => 'a cell',
+        "return \$element->getAttribute('class') === 'inline' ? \$element->getValue() : parent::convert(\$element);" => 'value of an inline div',
+    ];
 
     // [whether the default converters are there, the others], or null.
     private function environment(): ?array

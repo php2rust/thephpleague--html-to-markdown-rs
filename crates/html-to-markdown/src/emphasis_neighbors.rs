@@ -14,7 +14,7 @@ use crate::converter::emphasis::{self, TAGS};
 use crate::dom::{Dom, NodeId};
 use crate::engine::Engine;
 use crate::text::is_space;
-use crate::{pattern, raw_html};
+use crate::{code_text, pattern, raw_html};
 
 /// How far is looked for any output before it is taken to be next to
 /// nothing, with each sibling as one step.
@@ -61,7 +61,9 @@ fn is_boundary(neighbor: Neighbor) -> Result<bool, Thrown> {
 pub struct EmphasisNeighbors<'e, 'a> {
     engine: &'e Engine<'a>,
     dom: &'e Dom,
-    delimiter: char,
+    /// The one of emphasis. Unlike those, the delimiters of strikethrough are
+    /// not recognized in the same run as any others.
+    delimiter: Option<char>,
     steps: usize,
 }
 
@@ -76,17 +78,10 @@ impl<'e, 'a> EmphasisNeighbors<'e, 'a> {
         (leading, content, trailing): (&str, &str, &str),
         style: &str,
     ) -> Result<bool, Thrown> {
-        let Some(delimiter) = style.chars().next().filter(|c| matches!(c, '*' | '_')) else {
-            return Ok(true);
-        };
-        // Nested emphasis has its delimiters in the same run, while any in
-        // text are escaped
-        let first = content.trim_start_matches(delimiter).chars().next();
-        let last = content.trim_end_matches(delimiter).chars().next_back();
-        let is_inner_punctuation = |c: Option<char>| match c {
-            _ if delimiter == '_' => Ok(true),
-            Some(c) => is_punctuation(c),
-            None => Ok(false),
+        let delimiter = match style.chars().next() {
+            Some('~') if engine.converts_strikethrough() => None,
+            Some(c @ ('*' | '_')) => Some(c),
+            _ => return Ok(true),
         };
         let mut neighbors = Self {
             engine,
@@ -94,6 +89,29 @@ impl<'e, 'a> EmphasisNeighbors<'e, 'a> {
             delimiter,
             steps: 0,
         };
+        if delimiter.is_none()
+            && (content.starts_with('~')
+                || (leading.is_empty()
+                    && neighbors.character_before(id)? == Neighbor::Character('~')))
+        {
+            return Ok(false);
+        }
+        // Nested emphasis has its delimiters in the same run, while any in
+        // text are escaped
+        let first = content
+            .trim_start_matches(|c| Some(c) == delimiter)
+            .chars()
+            .next();
+        let last = content
+            .trim_end_matches(|c| Some(c) == delimiter)
+            .chars()
+            .next_back();
+        let is_inner_punctuation = |c: Option<char>| match c {
+            _ if delimiter == Some('_') => Ok(true),
+            Some(c) => is_punctuation(c),
+            None => Ok(false),
+        };
+        neighbors.steps = 0;
         if leading.is_empty()
             && is_inner_punctuation(first)?
             && !is_boundary(neighbors.character_before(id)?)?
@@ -115,7 +133,11 @@ impl<'e, 'a> EmphasisNeighbors<'e, 'a> {
                 break;
             }
             for value in dom.preceding_sibling_values(node) {
-                if let Some(last) = value.trim_end_matches(self.delimiter).chars().next_back() {
+                if let Some(last) = value
+                    .trim_end_matches(|c| Some(c) == self.delimiter)
+                    .chars()
+                    .next_back()
+                {
                     return Ok(Neighbor::Character(last));
                 }
                 self.steps += 1;
@@ -180,11 +202,12 @@ impl<'e, 'a> EmphasisNeighbors<'e, 'a> {
         if tag == "br" || dom.is_block(id) {
             return Ok(Some(Neighbor::Character(' ')));
         }
-        if tag == "code" && self.is_empty_code(id) {
+        if tag == "code" && code_text::inline(dom, id, &self.engine.removed).is_empty() {
             return Ok(None);
         }
         let own = self.delimiter_of(id)?;
-        if own.is_some() && !TAGS.contains(&tag) {
+        let is_deletion = self.engine.is_converted_deletion(id);
+        if own.is_some() && !is_deletion && !TAGS.contains(&tag) {
             return Ok(own);
         }
         let mut inner = None;
@@ -199,17 +222,11 @@ impl<'e, 'a> EmphasisNeighbors<'e, 'a> {
         Ok(match inner {
             None => None,
             Some(Neighbor::Character(c)) if is_space(c) => inner,
+            // Some parsers do not take the delimiters of strikethrough for
+            // punctuation, so they are the same as text here
+            Some(_) if is_deletion && own.is_some() => Some(Neighbor::Character('a')),
             Some(_) => own.or(inner),
         })
-    }
-
-    /// Whether a code span has no output, which it has with anything other
-    /// than line breaks, comments and nested code.
-    fn is_empty_code(&self, id: NodeId) -> bool {
-        let is_empty = |s: &str| s.trim_matches(['\r', '\n']).is_empty();
-        // Most have text in them, which is cheaper to look for than writing
-        // all of it out
-        is_empty(&self.dom.value(id)) && is_empty(&raw_html::code(self.dom, id))
     }
 
     /// Punctuation which an inline element adds around its contents, or
@@ -222,8 +239,13 @@ impl<'e, 'a> EmphasisNeighbors<'e, 'a> {
             return Ok(style
                 .chars()
                 .next()
-                .filter(|&c| c != self.delimiter)
+                .filter(|&c| Some(c) != self.delimiter)
                 .map(Neighbor::Character));
+        }
+        if self.engine.is_converted_deletion(id) {
+            return Ok(
+                (self.engine.levels_inside_deletion(id) == 0).then_some(Neighbor::Character('~'))
+            );
         }
         Ok(match tag {
             // A link without a destination is either kept as HTML or

@@ -5,46 +5,58 @@
 use crate::backticks::MAX_FENCE_LENGTH;
 use crate::dom::NodeId;
 use crate::engine::Engine;
+use crate::preformatted_code::PreformattedCode;
 use crate::text::trim;
-use crate::{backticks, raw_html};
+use crate::{backticks, code_text, raw_html};
 
 impl Engine<'_> {
     pub(super) fn preformatted(&self, id: NodeId) -> String {
-        let content = self.dom.content_without_tags(id, &["pre"]);
-        let block = if self.cannot_be_fenced() {
-            None
+        // A custom converter can replace a code child with a text node. A
+        // leading break in that output is not the newline HTML ignores
+        // immediately after a <pre>.
+        let starts_with_code = self.pre_context.is_some_and(|pre| pre.starts_with_code);
+        if self.cannot_be_fenced() {
+            let text = code_text::preformatted(&self.dom, id, &self.removed, starts_with_code);
+            // The HTML parser will discard the first newline immediately after
+            // <pre>
+            let line_break = if text.starts_with('\n') { "\n" } else { "" };
+            return raw_html::from_code(&format!("{line_break}{text}"), "pre");
+        }
+        let block = self.fenced_code_block(id, starts_with_code);
+        let markdown = backticks::with_reliable_end(&block);
+        // Some parsers would take the items after this one for part of an HTML
+        // block, or the marker for an underline
+        let prefix = if *markdown != block && self.dom.is_descendant_of(id, &["li"]) {
+            "<wbr>"
         } else {
-            fenced_code_block(&content)
+            ""
         };
-        block.map_or_else(
-            || raw_html::from_code(&content, "pre"),
-            |block| block + "\n\n",
-        )
+        format!("{prefix}{markdown}\n\n")
     }
-}
 
-/// `convertToFencedCodeBlock()`.
-fn fenced_code_block(content: &str) -> Option<String> {
-    // Markdown ends a line at any of these, but whatever is around this only
-    // indents or prefixes lines ending in `\n`
-    let content = content.replace("\r\n", "\n").replace('\r', "\n");
-    // A newline right after the <pre> start tag is not part of the content
-    // (HTML spec), but the parser keeps it. A <pre> kept as raw HTML gets
-    // this newline dropped when it is rendered.
-    let content = content.strip_prefix('\n').unwrap_or(&content);
-    // A nested code tag has already been converted into a fenced code block,
-    // so there is nothing more to convert
-    let trimmed = trim(content);
-    if is_fenced_code_block(trimmed) {
-        return Some(trimmed.to_owned());
+    /// `convertToFencedCodeBlock()`.
+    fn fenced_code_block(&self, id: NodeId, starts_with_code: bool) -> String {
+        let dom = &self.dom;
+        let (pre, source) = self.pre_context.map_or_else(
+            || {
+                let pre = PreformattedCode::new(dom, id, &self.removed);
+                (pre, pre.code.unwrap_or(id))
+            },
+            |pre| (pre, id),
+        );
+        let text = code_text::preformatted(dom, source, &self.removed, starts_with_code);
+        // One written out in the <pre> is taken for its own fence as well. In
+        // a <code> which has not been converted yet, it is part of the code.
+        let may_be_fenced = self.pre_context.is_some() || pre.code.is_none();
+        let trimmed = trim(&text);
+        if !may_be_fenced || !is_fenced_code_block(trimmed) {
+            pre.fence(dom, &text)
+        } else if self.has_custom_fence {
+            trimmed.to_owned()
+        } else {
+            backticks::with_fence_language(trimmed).into_owned()
+        }
     }
-    // Empty lines are a special case
-    if content.is_empty() {
-        return Some("```\n```".to_owned());
-    }
-    let line_break = if content.ends_with('\n') { "" } else { "\n" };
-    let fence = backticks::fence_for(content);
-    (fence.len() <= MAX_FENCE_LENGTH).then(|| format!("{fence}\n{content}{line_break}{fence}"))
 }
 
 fn is_fenced_code_block(markdown: &str) -> bool {

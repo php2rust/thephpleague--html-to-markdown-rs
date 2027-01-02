@@ -8,7 +8,7 @@ _php2rust is an independent project. It is not affiliated with, or endorsed by, 
 
 An unofficial Rust port of
 [league/html-to-markdown](https://github.com/thephpleague/html-to-markdown)
-5.2.8: HTML to Markdown, as a library and a command.
+5.4.0: HTML to Markdown, as a library and a command.
 
 [Documentation](https://docs.rs/php2rs-thephpleague-html-to-markdown) ·
 [Source](https://github.com/php2rust/thephpleague--html-to-markdown-rs/tree/main/crates/html-to-markdown) ·
@@ -51,12 +51,12 @@ with the HTML on its standard input.
 
 | Contract | Source | Evidence |
 |---|---|---|
-| `HtmlConverter`: options, `convert()` (sanitizing, every converter, `TableConverter`), its `InvalidArgumentException`s | `src/*.php`, `src/Converter/*.php` | HtmlConverterTest (157 of 166; 2,622 of 2,622 recorded calls equal), ElementTest (3), RawHtmlTest (7), CoerceTest (2) |
-| Custom converters: `HtmlConverter::add_converter()` and `add_built_in_converter()` (`getEnvironment()->addConverter()`), a converter that extends one of the package (`ConverterInterface::extends()`), `ElementInterface`, `ConverterInterface`, `PreConverterInterface`, `ConfigurationAwareInterface` | `src/ElementInterface.php`, `src/Converter/ConverterInterface.php`, `src/PreConverterInterface.php`, `src/ConfigurationAwareInterface.php` | `tests/custom_converter_test.rs`: 14 cases recorded from PHP (`oracle/recorders/html_to_markdown_custom_converters.php`): every element accessor, pre-converters, options, a converter that throws, replaced table cells |
+| `HtmlConverter`: options, `convert()` (sanitizing, every converter, `TableConverter`, `StrikethroughConverter`), its `InvalidArgumentException`s | `src/*.php`, `src/Converter/*.php` | HtmlConverterTest (265 of 280; 3,721 of 3,721 recorded calls equal), ElementTest (3), RawHtmlTest (7), CoerceTest (2) |
+| Custom converters: `HtmlConverter::add_converter()` and `add_built_in_converter()` (`getEnvironment()->addConverter()`), a converter that extends one of the package (`ConverterInterface::extends()`, and `convert_extending()` for `parent::convert()`), `ElementInterface`, `ConverterInterface`, `PreConverterInterface`, `ConfigurationAwareInterface` | `src/ElementInterface.php`, `src/Converter/ConverterInterface.php`, `src/PreConverterInterface.php`, `src/ConfigurationAwareInterface.php` | `tests/custom_converter_test.rs`: 14 cases recorded from PHP (`oracle/recorders/html_to_markdown_custom_converters.php`): every element accessor, pre-converters, options, a converter that throws, replaced table cells |
 | `Environment` and `Configuration`: environments of one's own, `merge()`, `replace()`, `setOptions()`, the deprecated options | `src/Environment.php`, `src/Configuration.php` | EnvironmentTest (1), `tests/environment_test.rs`: 66 environments recorded from PHP (`oracle/recorders/html_to_markdown_environment.php`) |
-| The command `html-to-markdown` | `bin/html-to-markdown` | BinTest (6) |
+| The command `html-to-markdown` | `bin/html-to-markdown` | BinTest (8) |
 | `FILTER_VALIDATE_EMAIL`, for links to email addresses | `src/Converter/LinkConverter.php` | `tests/email_test.rs`: 1,974 addresses recorded from PHP (`oracle/recorders/html_to_markdown_email.php`) |
-| HTML made to take long: the time and memory for a conversion stay in proportion to the size of the HTML (long runs of siblings, breaks, backslashes, nested blocks) | `tests/pathological/test.php` | `tests/pathological_test.rs`: the 50 cases, at the second of their three sizes; the Markdown has the hash of PHP's (`oracle/recorders/html_to_markdown_pathological.php`) |
+| HTML made to take long: the time and memory for a conversion stay in proportion to the size of the HTML (long runs of siblings, breaks, backslashes, nested blocks) | `tests/pathological/test.php` | `tests/pathological_test.rs`: the 74 cases, at the second of their three sizes; the Markdown has the hash of PHP's (`oracle/recorders/html_to_markdown_pathological.php`) |
 | Deeply nested HTML: the Markdown of PHP, where libxml 2.9.14 refuses an element below more than 256 open elements and reads nothing after it. 100,000 open elements give the Markdown of 256, on a 2 MiB stack | `DOMDocument::loadHTML()` in `src/HtmlConverter.php` | `tests/depth_test.rs`: 63 documents recorded from PHP (`oracle/recorders/html_to_markdown_depth.php`): nine kinds of element, 100 to 100,000 open |
 
 The PHP oracle (`scripts/record.sh`, `oracle/recorders/html_to_markdown.php`)

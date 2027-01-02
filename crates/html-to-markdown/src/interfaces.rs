@@ -74,6 +74,15 @@ pub trait ElementInterface {
     fn get_attribute(&self, name: &str) -> String;
 }
 
+/// What the converter of an element returns for it.
+pub enum Conversion {
+    /// The element as Markdown.
+    Markdown(String),
+    /// What the function returns for the Markdown of the converter which this
+    /// one extends: `parent::convert($element)`.
+    Parent(Box<dyn FnOnce(String) -> Result<String, Thrown>>),
+}
+
 /// `ConverterInterface`: turns the elements of some tags into Markdown.
 pub trait ConverterInterface: Send {
     /// `convert($element)`: the element as Markdown.
@@ -87,13 +96,27 @@ pub trait ConverterInterface: Send {
     /// What the converter throws.
     fn convert(&mut self, element: &dyn ElementInterface) -> Result<String, Thrown>;
 
+    /// `convert($element)` of a converter which
+    /// [extends](ConverterInterface::extends) one of the package, and which
+    /// can call `parent::convert($element)` with [`Conversion::Parent`].
+    /// `HtmlConverter` calls this one, which is [`ConverterInterface::convert`]
+    /// unless the converter has its own.
+    ///
+    /// # Errors
+    ///
+    /// What the converter throws.
+    fn convert_extending(&mut self, element: &dyn ElementInterface) -> Result<Conversion, Thrown> {
+        self.convert(element).map(Conversion::Markdown)
+    }
+
     /// `getSupportedTags()`.
     fn get_supported_tags(&self) -> Vec<String>;
 
     /// The built-in converter which the converter extends, as a PHP class
     /// can: `$converter instanceof DivConverter`. The conversion then takes
-    /// the converter's output for what that one would have output. It has no
-    /// effect on the methods.
+    /// the converter's output for what that one would have output, and calls
+    /// its `preConvert()` unless the converter has its own. `convert()` is not
+    /// inherited: see [`ConverterInterface::convert_extending`].
     fn extends(&self) -> Option<BuiltInConverter> {
         None
     }

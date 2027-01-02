@@ -28,9 +28,12 @@ impl Engine<'_> {
         // comment. Any other brackets are left alone, such as in the
         // attributes of WordPress blocks.
         let mut text = on_one_line(&value).replace('<', "&lt;");
+        // The same parsers pair up every bracket inside of a link to find its
+        // end.
         if ["`", "![", "](", "][", "]:"]
             .iter()
             .any(|syntax| text.contains(syntax))
+            || self.dom.is_descendant_of(id, &["a"])
         {
             text = text
                 .replace('[', "&#91;")
@@ -42,6 +45,9 @@ impl Engine<'_> {
         // could trim the blank line after it.
         if self.flattens_table_cells {
             text = text.replace('|', "&#124;");
+        }
+        if self.converts_strikethrough() {
+            text = text.replace("~~", "&#126;&#126;");
         }
         format!("{separator}<!--{text}-->")
     }

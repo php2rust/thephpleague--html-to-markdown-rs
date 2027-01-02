@@ -10,7 +10,9 @@ use crate::backticks;
 const MAX_PARENTHESES_DEPTH: i32 = 3;
 
 /// For a link title or the alternative text of an image.
-pub fn escape_text(text: &str) -> String {
+///
+/// `strikethrough` is whether that is converted.
+pub fn escape_text(text: &str, strikethrough: bool) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
         match c {
@@ -24,6 +26,7 @@ pub fn escape_text(text: &str) -> String {
             '*' => out.push_str("&#42;"),
             '_' => out.push_str("&#95;"),
             '^' => out.push_str("&#94;"),
+            '~' if strikethrough => out.push_str("&#126;"),
             c => out.push(c),
         }
     }
@@ -83,7 +86,10 @@ fn encode_separators_at_the_ends(url: &str) -> String {
 /// being decoded, which could turn a relative URL into a `javascript:` one.
 /// Autolinks do not support this, as only some parsers decode entities in
 /// those.
-pub fn escape_entities(destination: &str) -> String {
+///
+/// Along with strikethrough, the same goes for anything which looks like its
+/// delimiters.
+pub fn escape_entities(destination: &str, strikethrough: bool) -> String {
     let mut out = String::with_capacity(destination.len());
     let mut parts = destination.split('&');
     out.extend(parts.next());
@@ -96,7 +102,28 @@ pub fn escape_entities(destination: &str) -> String {
         }
         out.push_str(part);
     }
-    out
+    if strikethrough {
+        out.replace("~~", "%7E%7E")
+    } else {
+        out
+    }
+}
+
+/// Whether any square bracket is without its other half, with or without
+/// backslashes before them.
+pub fn has_unpaired_brackets(text: &str) -> bool {
+    let mut depth = 0;
+    for b in text.bytes() {
+        match b {
+            b'[' => depth += 1,
+            b']' => depth -= 1,
+            _ => {}
+        }
+        if depth < 0 {
+            return true;
+        }
+    }
+    depth != 0
 }
 
 fn has_balanced_parentheses(url: &str) -> bool {

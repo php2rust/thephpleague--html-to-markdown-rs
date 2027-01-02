@@ -3,6 +3,7 @@
 //!
 //! Upstream: league/html-to-markdown src/RawHtml.php
 
+use std::borrow::Cow;
 use std::fmt::Write as _;
 use std::sync::LazyLock;
 
@@ -12,7 +13,7 @@ use php2rs_compatibility_tools::value::html;
 use crate::backticks;
 use crate::dom::{Dom, NodeId};
 use crate::preceding_markdown::{self, MAX_SIBLINGS};
-use crate::text::is_ascii_space;
+use crate::text::{is_ascii_space, replace_runs};
 
 /// Tags which start an HTML block no matter what follows them on the line,
 /// in any version of the spec.
@@ -108,6 +109,15 @@ const TEXT_ONLY_TAGS: &[&str] = &[
     "xmp",
 ];
 
+/// Tags which hardly any parser starts an HTML block at when there is more on
+/// the line. Some do for any tag they do not know of, and do not know every
+/// one that is inline in HTML, such as `<label>`, `<data>` or `<strike>`.
+const INLINE_TAGS: &[&str] = &[
+    "a", "abbr", "acronym", "b", "bdo", "big", "blink", "cite", "code", "del", "em", "font", "i",
+    "ins", "kbd", "listing", "mark", "nobr", "q", "rp", "rt", "ruby", "s", "small", "spacer",
+    "span", "strong", "sub", "sup", "time", "tt", "u", "var", "wbr",
+];
+
 const TABLE_TAGS: &[&str] = &[
     "caption", "col", "colgroup", "table", "tbody", "td", "tfoot", "th", "thead", "tr",
 ];
@@ -118,6 +128,41 @@ pub fn is_inside_table(dom: &Dom, id: NodeId) -> bool {
 
 pub fn is_block_tag(tag: &str) -> bool {
     BLOCK_TAGS.iter().any(|name| name.eq_ignore_ascii_case(tag))
+}
+
+pub fn is_void_tag(tag: &str) -> bool {
+    matches!(
+        tag,
+        "area"
+            | "base"
+            | "br"
+            | "col"
+            | "embed"
+            | "hr"
+            | "img"
+            | "input"
+            | "link"
+            | "meta"
+            | "param"
+            | "source"
+    )
+}
+
+/// Whether some parsers do not parse any Markdown inside of the tag, even
+/// though it can be inline.
+pub fn might_hide_markdown(tag: &str) -> bool {
+    matches!(
+        tag,
+        "audio" | "canvas" | "hgroup" | "math" | "noscript" | "object" | "svg" | "video"
+    )
+}
+
+/// Whether some parsers would start an HTML block at the tag when it is at the
+/// start of a line, whatever comes after it.
+pub fn might_start_block(tag: &str) -> bool {
+    !INLINE_TAGS
+        .iter()
+        .any(|name| name.eq_ignore_ascii_case(tag))
 }
 
 /// Whether the given output would start an HTML block when at the start of a
@@ -141,9 +186,32 @@ pub fn starts_block(markdown: &str) -> bool {
     is_ended && is_block_tag(&tag[..end])
 }
 
+/// `isInsideInlineMarkdown($element, $flattensTableCells, false)`: whether the
+/// element is inside of something which puts its contents on the line it starts
+/// on, where nothing which has to start a line of its own would be recognized.
+/// That leaves out lists which come first in an item.
+pub fn is_inside_inline_markdown(dom: &Dom, id: NodeId, flattens_table_cells: bool) -> bool {
+    dom.ancestors(id).any(|node| {
+        !matches!(dom.tag_name(node), "ol" | "ul")
+            && puts_contents_inline(dom, node, flattens_table_cells, false)
+    })
+}
+
 /// Whether the element puts its own contents on the line it starts on,
 /// regardless of what is around it.
-pub fn puts_contents_inline(dom: &Dom, id: NodeId, flattens_table_cells: bool) -> bool {
+///
+/// `gets_blank_line` is whether a blank line is put before the element if it
+/// is a list item.
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "each is an option that PHP reads from the configuration"
+)]
+pub fn puts_contents_inline(
+    dom: &Dom,
+    id: NodeId,
+    flattens_table_cells: bool,
+    gets_blank_line: bool,
+) -> bool {
     let tag = dom.tag_name(id);
     // As HTML, a script and the like make up a block which a blank line does
     // not end
@@ -157,7 +225,7 @@ pub fn puts_contents_inline(dom: &Dom, id: NodeId, flattens_table_cells: bool) -
         // A list item anywhere else is not output as part of a list which
         // starts on its own line. Nor is one which follows something other
         // than a list item, which has no blank line before it.
-        "li" => !is_in_list(dom, id) || !starts_line(dom, id),
+        "li" => !is_in_list(dom, id) || (!gets_blank_line && !starts_line(dom, id)),
         // A list at the very start of a list item shares its line, which
         // leaves the rest of it misaligned
         "ol" | "ul" => starts_list_item(dom, id),
@@ -215,8 +283,13 @@ pub fn is_valid_tag_name(tag: &str) -> bool {
 /// of it text, and so Markdown of its own which could break up a code span
 /// after it. That leaves out an attribute, or both tags if it is their name.
 ///
-/// `keeps_comments` is whether there can be comments in the output.
-pub fn from_element(dom: &Dom, id: NodeId, keeps_comments: bool) -> String {
+/// `keeps_comments` is whether there can be comments in the output, and
+/// `strikethrough` whether that is converted.
+#[expect(
+    clippy::fn_params_excessive_bools,
+    reason = "each is an option that PHP reads from the configuration"
+)]
+pub fn from_element(dom: &Dom, id: NodeId, keeps_comments: bool, strikethrough: bool) -> String {
     let tag = dom.tag_name(id);
     let value = dom.value(id);
     if TEXT_ONLY_TAGS.contains(&tag)
@@ -225,16 +298,31 @@ pub fn from_element(dom: &Dom, id: NodeId, keeps_comments: bool) -> String {
     {
         return String::new();
     }
-    from_html(tag, &dom.without_children_as_string(id), &value)
+    let value = if matches!(tag, "script" | "style")
+        && value.contains(['\r', '\n'])
+        && dom.is_descendant_of(id, &["a"])
+    {
+        // The link's text cannot have every line break in it, and only in CSS
+        // do those mean the same as a space
+        if tag == "script" {
+            return String::new();
+        }
+        let is_space = |c: char| u8::try_from(c).is_ok_and(is_ascii_space);
+        Cow::Owned(replace_runs(&value, ' ', is_space))
+    } else {
+        value
+    };
+    let html = dom.without_children_as_string(id);
+    from_html(tag, &html, &value, strikethrough)
 }
 
 /// [`from_element`] with the element's tag name, its canonical form and its
 /// value.
-fn from_html(tag: &str, html: &str, value: &str) -> String {
+fn from_html(tag: &str, html: &str, value: &str, strikethrough: bool) -> String {
     let name = html.strip_prefix('<').map_or("", |html| {
         html.find(is_tag_name_end).map_or(html, |end| &html[..end])
     });
-    let (name, attributes) = match filter_attributes(html) {
+    let (name, attributes) = match filter_attributes(html, strikethrough) {
         Some(attributes) if !name.is_empty() => (name, attributes),
         // Nodes which are not elements have no tag to keep
         _ if !html.starts_with('<')
@@ -262,7 +350,7 @@ const fn is_tag_name_end(c: char) -> bool {
 /// The attributes of the tag which the HTML starts with, each after a space,
 /// or `None` if it does not start with one:
 /// `/^<[^ >\/!?=]++((?: [^ =>]++="[^"]*+")*+)>/`.
-fn filter_attributes(html: &str) -> Option<String> {
+fn filter_attributes(html: &str, strikethrough: bool) -> Option<String> {
     let html = html.strip_prefix('<')?;
     let end = html.find(is_tag_name_end).filter(|&end| end > 0)?;
     let mut rest = &html[end..];
@@ -283,6 +371,9 @@ fn filter_attributes(html: &str) -> Option<String> {
     // out of their quotes. Some parsers do not recognize every tag, and would
     // then take a link in one of these for an actual one.
     rest.starts_with('>').then(|| {
+        if strikethrough {
+            attributes = attributes.replace("~~", "&#126;&#126;");
+        }
         backticks::escape_text(&attributes)
             .replace('[', "&#91;")
             .replace(']', "&#93;")
@@ -357,26 +448,10 @@ fn might_end_link(text: &str) -> bool {
     text.contains(['`', '[', ']']) || text.ends_with('\\')
 }
 
-/// `getCode($element)`.
-pub fn code(dom: &Dom, id: NodeId) -> String {
-    // Inside a <pre>, the code ends up as part of its content, which leaves
-    // out any nested <pre> tags as well
-    let names: &[&str] = if dom.is_descendant_of(id, &["pre"]) {
-        &["code", "pre"]
-    } else {
-        &["code"]
-    };
-    // A carriage return alone also ends a line, and would be left out of any
-    // indentation added later
-    dom.content_without_tags(id, names)
-        .replace("\r\n", "\n")
-        .replace('\r', "\n")
-}
-
 /// `getAttributes($element)`: the attributes which the element's tag can be
 /// kept with, each after a space.
-pub fn attributes(dom: &Dom, id: NodeId) -> String {
-    filter_attributes(&dom.without_children_as_string(id)).unwrap_or_default()
+pub fn attributes(dom: &Dom, id: NodeId, strikethrough: bool) -> String {
+    filter_attributes(&dom.without_children_as_string(id), strikethrough).unwrap_or_default()
 }
 
 /// `fromCodeElement($element, $codeAttributes)`: keeps `<code>` or `<pre>` as
@@ -384,13 +459,18 @@ pub fn attributes(dom: &Dom, id: NodeId) -> String {
 ///
 /// There are `code_attributes` if all of the contents were in a `<code>` with
 /// these attributes.
-pub fn from_code_element(dom: &Dom, id: NodeId, code_attributes: Option<&str>) -> String {
+pub fn from_code_element(
+    dom: &Dom,
+    id: NodeId,
+    code_attributes: Option<&str>,
+    strikethrough: bool,
+) -> String {
     let tag = dom.tag_name(id);
     let code = escape_code(&dom.value(id), tag);
     if code.is_empty() {
         return code;
     }
-    let attributes = attributes(dom, id);
+    let attributes = attributes(dom, id, strikethrough);
     code_attributes.map_or_else(
         || format!("<{tag}{attributes}>{code}</{tag}>"),
         |inner| format!("<{tag}{attributes}><code{inner}>{code}</code></{tag}>"),
@@ -408,9 +488,41 @@ pub fn from_code(code: &str, tag: &str) -> String {
     }
 }
 
-fn escape_code(code: &str, tag: &str) -> String {
+/// `joinLines($code)`: puts inline code on one line, with a space where only
+/// the line break kept the text on either side of it apart.
+pub fn join_lines(code: &str) -> Cow<'_, str> {
+    if !code.contains(['\r', '\n']) {
+        return Cow::Borrowed(code);
+    }
+    let is_space = |b: &u8| is_ascii_space(*b);
+    let mut out = String::with_capacity(code.len());
+    let mut rest = code;
+    while let Some(start) = rest.find(['\r', '\n']) {
+        let (line, after) = rest.split_at(start);
+        out.push_str(line);
+        rest = after.trim_start_matches(['\r', '\n']);
+        let before = code.len() - after.len();
+        if code.as_bytes()[..before]
+            .last()
+            .is_some_and(|b| !is_space(b))
+            && rest.as_bytes().first().is_some_and(|b| !is_space(b))
+        {
+            out.push(' ');
+        }
+    }
+    out.push_str(rest);
+    Cow::Owned(out)
+}
+
+/// What is inside of the element that `fromCode($code, $tag)` returns.
+pub fn escape_code(code: &str, tag: &str) -> String {
     // An actual line break could end the HTML block which this is in
-    let line_break = if tag == "pre" { "&#10;" } else { "" };
+    let line_break = "&#10;";
+    let code = if tag == "pre" {
+        Cow::Borrowed(code)
+    } else {
+        join_lines(code)
+    };
     let mut out = String::with_capacity(code.len());
     let mut chars = code.chars().peekable();
     while let Some(c) = chars.next() {
@@ -438,29 +550,29 @@ mod tests {
     #[test]
     fn testFromElementKeepsAttributesEncoded() {
         let html = "<span title=\"&quot; onmouseover=&quot;alert(1)\">x</span>";
-        assert_eq!(html, from_html("span", html, "x"));
+        assert_eq!(html, from_html("span", html, "x", false));
     }
 
     #[test]
     fn testFromElementKeepsAttributesEncodedHoweverManyThereAre() {
         let html = format!("<span{}>x</span>", " a=\"&quot;>\"".repeat(200_000));
-        assert_eq!(html, from_html("span", &html, "x"));
+        assert_eq!(html, from_html("span", &html, "x", false));
 
         let html = format!("<span{}>x</span>", " .a=\" .b=\"".repeat(200_000));
-        assert_eq!("<span>x</span>", from_html("span", &html, "x"));
+        assert_eq!("<span>x</span>", from_html("span", &html, "x", false));
     }
 
     #[test]
     fn testFromElementGoesByTheSerializedTagName() {
         let html = "<place title=\"&quot;>\">x</place>";
-        assert_eq!(html, from_html("st1:place", html, "x"));
+        assert_eq!(html, from_html("st1:place", html, "x", false));
     }
 
     #[test]
     fn testFromElementDropsAttributesItCannotMakeOut() {
         assert_eq!(
             "<span>x</span>",
-            from_html("span", "<span title=&quot;>x</span>", "x")
+            from_html("span", "<span title=&quot;>x</span>", "x", false)
         );
     }
 
@@ -468,18 +580,21 @@ mod tests {
     fn testFromElementLeavesOutTagsWithInvalidNames() {
         for tag in ["x`y", "x_y", "x:y", "1x"] {
             let html = format!("<{tag}>a</{tag}>");
-            assert_eq!("a", from_html(tag, &html, "a"));
+            assert_eq!("a", from_html(tag, &html, "a", false));
             let html = format!("<{tag} title=b>a</{tag}>");
-            assert_eq!("a", from_html(tag, &html, "a"));
+            assert_eq!("a", from_html(tag, &html, "a", false));
         }
     }
 
     #[test]
     fn testFromElementDecodesNodesWhichAreNotElements() {
-        assert_eq!("a < b", from_html("#cdata-section", "a &lt; b", "a < b"));
+        assert_eq!(
+            "a < b",
+            from_html("#cdata-section", "a &lt; b", "a < b", false)
+        );
         assert_eq!(
             "<?php echo 1; ?>",
-            from_html("php", "<?php echo 1; ?>", "echo 1; ")
+            from_html("php", "<?php echo 1; ?>", "echo 1; ", false)
         );
     }
 

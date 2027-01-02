@@ -15,14 +15,17 @@ mod link;
 mod list_item;
 mod paragraph;
 mod preformatted;
-pub mod table;
+pub mod strikethrough;
+mod table;
 mod text;
 
 use php2rs_compatibility_tools::value::Thrown;
 
+pub use self::header::is_heading;
+pub use self::table::TableState;
 use crate::element::{Element, ElementRef};
 use crate::engine::Engine;
-use crate::interfaces::SharedConverter;
+use crate::interfaces::{Conversion, SharedConverter};
 use crate::poisoned;
 
 /// A converter of the package.
@@ -58,6 +61,8 @@ pub enum BuiltInConverter {
     Paragraph,
     /// `PreformattedConverter`.
     Preformatted,
+    /// `StrikethroughConverter`, which the default environment does not have.
+    Strikethrough,
     /// `TableConverter`, which the default environment does not have.
     Table,
     /// `TextConverter`.
@@ -103,6 +108,7 @@ impl BuiltInConverter {
             Self::ListItem => &["li"],
             Self::Paragraph => &["p"],
             Self::Preformatted => &["pre"],
+            Self::Strikethrough => strikethrough::TAGS,
             Self::Table => table::TAGS,
             Self::Text => &["#text"],
         }
@@ -135,6 +141,22 @@ impl Converter<'_> {
         self.is(BuiltInConverter::Default)
     }
 
+    /// Whether both are the same converter.
+    pub(crate) fn is_same(self, other: Self) -> bool {
+        match (self, other) {
+            (Self::BuiltIn(one), Self::BuiltIn(other)) => one == other,
+            (Self::Added(one, _), Self::Added(other, _)) => SharedConverter::ptr_eq(one, other),
+            _ => false,
+        }
+    }
+
+    /// The converter puts delimiters around its contents
+    /// (`$converter instanceof EmphasisConverter`, which that for
+    /// strikethrough extends).
+    pub(crate) fn is_emphasis(self) -> bool {
+        self.is(BuiltInConverter::Emphasis) || self.is(BuiltInConverter::Strikethrough)
+    }
+
     /// `isBundled($converter)`.
     pub(crate) const fn is_bundled(self) -> bool {
         matches!(self, Self::BuiltIn(_))
@@ -161,16 +183,24 @@ impl Engine<'_> {
         converter: Converter<'_>,
         element: ElementRef,
     ) -> Result<(), Thrown> {
-        match converter {
-            Converter::BuiltIn(BuiltInConverter::Emphasis) => self.emphasis_pre_convert(element),
-            Converter::BuiltIn(BuiltInConverter::Table) => self.table_pre_convert(element),
-            Converter::Added(converter, _) => {
+        let built_in = match converter {
+            Converter::BuiltIn(converter) => Some(converter),
+            Converter::Added(converter, parent) => {
                 let mut converter = converter.lock().map_err(|_| poisoned())?;
                 if let Some(pre_converter) = converter.as_pre_converter() {
                     pre_converter.pre_convert(&Element::new(&self.dom, element));
+                    None
+                } else {
+                    parent
                 }
             }
-            Converter::BuiltIn(_) => {}
+        };
+        match built_in {
+            Some(BuiltInConverter::Emphasis | BuiltInConverter::Strikethrough) => {
+                self.emphasis_pre_convert(element);
+            }
+            Some(BuiltInConverter::Table) => self.table_pre_convert(element),
+            _ => {}
         }
         Ok(())
     }
@@ -181,15 +211,33 @@ impl Engine<'_> {
         converter: Converter<'_>,
         element: ElementRef,
     ) -> Result<String, Thrown> {
-        let converter = match converter {
-            Converter::BuiltIn(converter) => converter,
-            Converter::Added(converter, _) => {
-                return converter
-                    .lock()
-                    .map_err(|_| poisoned())?
-                    .convert(&Element::new(&self.dom, element));
-            }
+        let (added, parent) = match converter {
+            Converter::BuiltIn(converter) => return self.convert_built_in(converter, element),
+            Converter::Added(added, parent) => (added, parent),
         };
+        let conversion = added
+            .lock()
+            .map_err(|_| poisoned())?
+            .convert_extending(&Element::new(&self.dom, element))?;
+        match (conversion, parent) {
+            (Conversion::Markdown(markdown), _) => Ok(markdown),
+            (Conversion::Parent(then), Some(parent)) => {
+                then(self.convert_built_in(parent, element)?)
+            }
+            // As in a class with no parent
+            (Conversion::Parent(_), None) => Err(Thrown::new(
+                "Error",
+                "Cannot use \"parent\" when current class scope has no parent",
+                0,
+            )),
+        }
+    }
+
+    fn convert_built_in(
+        &mut self,
+        converter: BuiltInConverter,
+        element: ElementRef,
+    ) -> Result<String, Thrown> {
         let id = element.id;
         match converter {
             BuiltInConverter::Blockquote => Ok(self.blockquote(id)),
@@ -207,6 +255,7 @@ impl Engine<'_> {
             BuiltInConverter::ListItem => self.list_item(id),
             BuiltInConverter::Paragraph => Ok(self.paragraph(id)),
             BuiltInConverter::Preformatted => Ok(self.preformatted(id)),
+            BuiltInConverter::Strikethrough => self.strikethrough(id),
             BuiltInConverter::Table => self.table(id),
             BuiltInConverter::Text => self.text(element),
         }
