@@ -6,24 +6,34 @@ _php2rust is an independent project. It is not affiliated with, or endorsed by, 
 
 # php2rs-thephpleague-html-to-markdown
 
-A port of [league/html-to-markdown](https://github.com/thephpleague/html-to-markdown)
-5.2.8 (`41e24cb4`), HTML to Markdown (library name
-`php2rs_thephpleague_html_to_markdown`). league/html-to-markdown is copyright (c) 2015
-Colin O'Dell, originally by Nick Cernis, MIT
-([LICENSE-UPSTREAM](LICENSE-UPSTREAM)). Unofficial, not affiliated
-with or endorsed by The PHP League.
+An unofficial Rust port of
+[league/html-to-markdown](https://github.com/thephpleague/html-to-markdown)
+5.2.8: HTML to Markdown, as a library and a command.
 
-It was written in [twigphp--Twig-rs](https://github.com/php2rust/twigphp--Twig-rs)
-for twig/markdown-extra's `html_to_markdown` filter, and moved here with its
-history; Twig-rs depends on it by git.
+[Documentation](https://docs.rs/php2rs-thephpleague-html-to-markdown) ·
+[Source](https://github.com/php2rust/thephpleague--html-to-markdown-rs/tree/main/crates/html-to-markdown) ·
+[Original PHP package](https://github.com/thephpleague/html-to-markdown)
+
+```toml
+[dependencies]
+php2rs-thephpleague-html-to-markdown = "0.1.0"
+php2rs-compatibility-tools = "0.1.0"
+```
 
 ```rust
-use php2rs_compatibility_tools::value::PhpArray;
+use php2rs_compatibility_tools::value::{PhpArray, Value};
 use php2rs_thephpleague_html_to_markdown::HtmlConverter;
 
-let mut converter = HtmlConverter::new(&PhpArray::new());
-let markdown = converter.convert(b"<h1>Title</h1><p>Text</p>")?;
+let mut options = PhpArray::new();
+options.insert("header_style", Value::from("atx"));
+
+let mut converter = HtmlConverter::new(&options);
+let markdown = converter.convert(b"<h1>Title</h1><p>Some <em>text</em></p>")?;
+assert_eq!(markdown, b"# Title\n\nSome *text*");
 ```
+
+Not affiliated with or endorsed by The PHP League. MIT, as the original: see
+LICENSE and LICENSE-UPSTREAM for the licenses and copyright notices.
 
 The command of the package is there too: `html-to-markdown input.html`, or
 with the HTML on its standard input.
