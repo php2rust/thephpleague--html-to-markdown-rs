@@ -4,7 +4,7 @@
             "name": "Slashes in the URL of a link",
             "size": 160000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "992418289eeb96c56da7380f6b028f54437284b4",
             "markdown": "7f3907c25febb7072edfaf4ca363ff371b2a10a6"
         },
@@ -12,7 +12,7 @@
             "name": "Exclamation marks before links inside of raw HTML",
             "size": 20000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "79b5c5c34544aa849b87e959136a6949297b8f8e",
             "markdown": "34b8f8d28f9b9190942ca25c53d660ad5a35114b"
         },
@@ -20,7 +20,7 @@
             "name": "Backslashes before a code span",
             "size": 40000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "e80860e5cfb47d3cd8e508f84682b8a68a6cd166",
             "markdown": "b5e5d787ec71ebc6d6f67df72b8749ffa9982b60"
         },
@@ -28,31 +28,97 @@
             "name": "Large sibling before a list item",
             "size": 20000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "6549b5df6706baa70878cc069afad55d4e53f9a2",
             "markdown": "b69d29b83c86799dc8a2e21e486345e333bda7f6"
+        },
+        {
+            "name": "Tags at the start of lines",
+            "size": 20000,
+            "options": {},
+            "extension": null,
+            "html": "ff25633945e5c1659d5cfc06fa99672894b62d93",
+            "markdown": "f099271703d29159c31da4682a7970d00b5dadb7"
+        },
+        {
+            "name": "Kept blocks before other content",
+            "size": 20000,
+            "options": {},
+            "extension": null,
+            "html": "012c0788b9c47095c2dcd996e09b60d3ab5f0e19",
+            "markdown": "48425257f8d724ec1d5997adaa6a9612e836fd3e"
+        },
+        {
+            "name": "Blocks in the text of a link",
+            "size": 20000,
+            "options": {},
+            "extension": null,
+            "html": "fc42330315a2ca12a540d0696a97149bcaa5615f",
+            "markdown": "4df45138d4bceeb67105a44e278717475b504a09"
+        },
+        {
+            "name": "Line breaks at the edges of links",
+            "size": 4000,
+            "options": {},
+            "extension": null,
+            "html": "06e26059956fed0d50abaf6ee61e84139b9fe3e0",
+            "markdown": "8d8638249711e15b1e5a3794fb992aea62b84649"
+        },
+        {
+            "name": "Empty tags around links with line breaks",
+            "size": 4000,
+            "options": {},
+            "extension": null,
+            "html": "9edbc832cf4f640ac56411b99613cefec981ec4c",
+            "markdown": "c607f39c87a7cf2527e587cb65869fd0c2741eb9"
         },
         {
             "name": "Tables inside of nested tables",
             "size": 4000,
             "options": {},
-            "table": true,
+            "extension": "table",
             "html": "48eb642a8102dd17d51779802ae450d6cb5937a7",
             "markdown": "67813703c5ebb3b3735b59df5fa8cd26d4c7f946"
+        },
+        {
+            "name": "Preserved line breaks in a table cell",
+            "size": 20000,
+            "options": {
+                "table_preserve_line_breaks": true
+            },
+            "extension": "table",
+            "html": "c56aebe5084344b203b6eeda86e7adb394bf4305",
+            "markdown": "ee0c3f128df31606b421f33c800c9531d896db63"
         },
         {
             "name": "Misplaced table cells",
             "size": 20000,
             "options": {},
-            "table": true,
+            "extension": "table",
             "html": "dd80228562e53f0035f1907959224c6f6516a2fe",
             "markdown": "ea456bd5db6a8dd4443c7c352fea5f1c33491a59"
+        },
+        {
+            "name": "Table cells with a rowspan above empty rows",
+            "size": 8000,
+            "options": {},
+            "extension": "table",
+            "html": "0b69889b1746530a1f258a40236829850a176054",
+            "markdown": "e15edbfc5e2fd125237e3fb281ae4a201f52c44c"
+        },
+        {
+            "name": "Table cells with a rowspan and colspan",
+            "size": 8000,
+            "options": {},
+            "extension": "table",
+            "html": "d79fac4a6aba34d75605f3fcec2d784aa8d09b7e",
+            "markdown": "c474647d4617a436230c68d57f982f9364f3232a"
         },
         {
             "name": "Comments before the root element",
             "size": 20000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "c9e62a59530c5adfc56ad9693af1a46761938e3a",
             "markdown": "86f7e437faa5a7fce15d1ddcb9eaeaea377667b8"
         },
@@ -60,7 +126,7 @@
             "name": "Processing instructions",
             "size": 20000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "c89c5a76c2b1c11b6e2c8b1a18dce5f2a8c73f17",
             "markdown": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
         },
@@ -68,7 +134,7 @@
             "name": "Processing instructions around the root element",
             "size": 20000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "a1f3fcb12c9dddac9440649e0bd455ebec4a45b8",
             "markdown": "86f7e437faa5a7fce15d1ddcb9eaeaea377667b8"
         },
@@ -76,7 +142,7 @@
             "name": "Repeated root elements",
             "size": 20000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "018bd13464a07708c418c5d58a740cd381b01109",
             "markdown": "0e55d015016dc5166f6c32f99a55cf098f2dfbe7"
         },
@@ -84,7 +150,7 @@
             "name": "Repeated bodies",
             "size": 20000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "af274e1e49f2faff28db3a5625dba0ffd4b15d06",
             "markdown": "0e55d015016dc5166f6c32f99a55cf098f2dfbe7"
         },
@@ -92,9 +158,67 @@
             "name": "Tildes in text",
             "size": 40000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "110a21eb67810a3b0dd0797a0936dfc7f3960d77",
             "markdown": "f472799e5156004158cd61565aa958ed76c4ff7e"
+        },
+        {
+            "name": "Code after tildes and emphasis",
+            "size": 10000,
+            "options": {},
+            "extension": null,
+            "html": "f4b7150043dad65ce9e3fdd66d33d53901153440",
+            "markdown": "e6f52c3fa2f4f6bc67b9ed288857dcf92596991a"
+        },
+        {
+            "name": "Paragraphs with tildes inside of nested tags",
+            "size": 10000,
+            "options": {
+                "strip_tags": true
+            },
+            "extension": null,
+            "html": "e3fdb9fb2819080629d42b54eb642d62cde7c9e1",
+            "markdown": "64f42021b4f1075bc42c94b3a06a179737173074"
+        },
+        {
+            "name": "Underscores and URLs in text",
+            "size": 20000,
+            "options": {},
+            "extension": null,
+            "html": "c53838b158c0c07e05e304be875600fcd97d6a70",
+            "markdown": "67885f3200cad8b566265cc0603a5c2cbb57baec"
+        },
+        {
+            "name": "Brackets in the text of a link",
+            "size": 20000,
+            "options": {},
+            "extension": null,
+            "html": "2371d7966a6111e9898c33428a92341e7c2a939f",
+            "markdown": "73623f25fba9f55af18c4bd4d82b68ab43e782ce"
+        },
+        {
+            "name": "Unpaired brackets and code in links",
+            "size": 20000,
+            "options": {},
+            "extension": null,
+            "html": "47591ba734000e07eb12aa6b138b60bc73c4ed68",
+            "markdown": "23d2c086e20735ddb49344f709e2e06a0faf2fd2"
+        },
+        {
+            "name": "Links after a URL",
+            "size": 10000,
+            "options": {},
+            "extension": null,
+            "html": "1894573ea83abca661df0b25036e40428fdd37f1",
+            "markdown": "e3cc0d36ca8fe0b31edd902d499012c511c82366"
+        },
+        {
+            "name": "List items after an empty one and a tilde",
+            "size": 10000,
+            "options": {},
+            "extension": null,
+            "html": "352884cffff14f5cf35973961a46e1a036b89e57",
+            "markdown": "b63128df80ce58e2a50bb6630e1a37093df42bd5"
         },
         {
             "name": "Contents of stripped tags",
@@ -102,7 +226,7 @@
             "options": {
                 "strip_tags": true
             },
-            "table": false,
+            "extension": null,
             "html": "93a90065af6a57d19994ee479e85665d84d3bad8",
             "markdown": "bee7a0b585f27470f230d9c1d5cd4c7170d364c5"
         },
@@ -110,7 +234,7 @@
             "name": "Line separators in a style",
             "size": 40000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "73bf5404d76100b297a96ad0b43572d3a743d588",
             "markdown": "5b339b75b9d38b335fd4d10dfdfcb73206635e41"
         },
@@ -120,7 +244,7 @@
             "options": {
                 "remove_nodes": "b"
             },
-            "table": false,
+            "extension": null,
             "html": "2aaf68c72a449650eb5966a5225fa4f6df595cac",
             "markdown": "bbf647ceee7bd73591d6935385a110f840636ed0"
         },
@@ -130,7 +254,7 @@
             "options": {
                 "remove_nodes": "b"
             },
-            "table": false,
+            "extension": null,
             "html": "649e240f59ac94cdc3ef9d9c74f49e41362c0126",
             "markdown": "bbf647ceee7bd73591d6935385a110f840636ed0"
         },
@@ -140,7 +264,7 @@
             "options": {
                 "preserve_comments": true
             },
-            "table": false,
+            "extension": null,
             "html": "4745701215dc2d1bffd0e2283ff55f97bbfd1ad1",
             "markdown": "0a2849685cd13f4a013dc406f7f948bbf6fd2ffe"
         },
@@ -148,7 +272,7 @@
             "name": "Backslashes before a pipe in a table cell, without the PCRE JIT",
             "size": 40000,
             "options": {},
-            "table": true,
+            "extension": "table",
             "html": "f101ca8632818482050ff4084208fb5bb2c0d687",
             "markdown": "934d634220905c49fa3c9b48fdedefadcfe9f112"
         },
@@ -156,9 +280,17 @@
             "name": "Breaks in emphasis",
             "size": 20000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "24dae4da096730ecb40457ef430904279f5bd1c2",
             "markdown": "c97efa343e62054d7503e39ed0b97c2d4ac0e49e"
+        },
+        {
+            "name": "Breaks in a heading",
+            "size": 20000,
+            "options": {},
+            "extension": null,
+            "html": "6c4ec6d9e72c32095c56fcebdda231e3d6f01f54",
+            "markdown": "7c5d9e3d762116f5f2d58b11eb411cfc41b87d53"
         },
         {
             "name": "Breaks in emphasis, each inside of a stripped tag",
@@ -166,7 +298,7 @@
             "options": {
                 "strip_tags": true
             },
-            "table": false,
+            "extension": null,
             "html": "5aeae1a8ac96e66bd757955c5916da0cbd58866a",
             "markdown": "0f04c863d863ef650197a1a28478f24e7264a042"
         },
@@ -176,7 +308,7 @@
             "options": {
                 "remove_nodes": "span"
             },
-            "table": false,
+            "extension": null,
             "html": "5ed8250a0b49007c10c896af0184e1defa9df60b",
             "markdown": "d5830571ff920ce5f6b04db3adc24d3d2d354192"
         },
@@ -186,7 +318,7 @@
             "options": {
                 "strip_tags": true
             },
-            "table": false,
+            "extension": null,
             "html": "d08f46a0c72108af52aa4605905e8802c560782d",
             "markdown": "dc8b38c0d2a16b59d79f5c47eec571c6fa48f77a"
         },
@@ -197,7 +329,7 @@
                 "strip_tags": true,
                 "remove_nodes": "span"
             },
-            "table": false,
+            "extension": null,
             "html": "ffa25d8907faf1dcaae619abeb20c3a35413d9b6",
             "markdown": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
         },
@@ -207,7 +339,7 @@
             "options": {
                 "strip_tags": true
             },
-            "table": false,
+            "extension": null,
             "html": "0307b8c729472054693134224455717977f4bf2b",
             "markdown": "5eeb6f34e5906834346536707a91d9e5043ccf31"
         },
@@ -217,7 +349,7 @@
             "options": {
                 "remove_nodes": "b"
             },
-            "table": false,
+            "extension": null,
             "html": "9629af22c5a27f432f02aa0bc33252162c08fd0c",
             "markdown": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
         },
@@ -227,7 +359,7 @@
             "options": {
                 "preserve_comments": true
             },
-            "table": true,
+            "extension": "table",
             "html": "c493655f25eb2041c7d8bd9716fb38229271c939",
             "markdown": "ebd5cf9bd9dece452f9e3992a4d60ec3b5810f37"
         },
@@ -237,7 +369,7 @@
             "options": {
                 "strip_tags": true
             },
-            "table": false,
+            "extension": null,
             "html": "d69b9577cadba188221c867eb4a98ff3de8301cd",
             "markdown": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
         },
@@ -245,23 +377,23 @@
             "name": "Empty lists at every level",
             "size": 24,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "8fa6b12a2ed0e76573cfab2e4d1350806da29b20",
-            "markdown": "372eab8d1b0bca7e01eaa57aa0bdcdc627ddb2d3"
+            "markdown": "1f6f778742d4209ad4268d921d1599be48645075"
         },
         {
             "name": "Empty lists at every level of a list item",
             "size": 24,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "69313ad41130e49f0b9ce3ed59d9f0f6ea612348",
-            "markdown": "5e77450fdec251f53d7cd0876134eaedc3cd33d6"
+            "markdown": "7c351879607144252e3e77bf61cbcd3bfcb0de46"
         },
         {
             "name": "Empty lists after a large sibling in a list item",
             "size": 20000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "6063bbe139b77477b4ea980743ba85e66699f240",
             "markdown": "76bdb1828cb80fdf9359a7f2bac3485a9e856e85"
         },
@@ -269,7 +401,7 @@
             "name": "Whitespace between list items",
             "size": 10000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "1d24cb1697dc3eb7ed8950e05f5df51aaae98998",
             "markdown": "da32d74b1eb63ec9af7d8f8fd6e260e08f72b459"
         },
@@ -277,15 +409,49 @@
             "name": "Breaks at the end of emphasis, without the PCRE JIT",
             "size": 100000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "ee7f19fbe774272e79a16be3fb7718baac5925cc",
             "markdown": "1792ea99e515fe96c00526b71c3aea2cf3095f94"
+        },
+        {
+            "name": "Long text in nested deletions",
+            "size": 10000,
+            "options": {},
+            "extension": "strikethrough",
+            "html": "b3584453ad8e73bc5dc3bcd1cb696f16a7375c2d",
+            "markdown": "5280ef62f99c8b05a0beb0c0680453f39db21fa8"
+        },
+        {
+            "name": "Underscores in one long URL",
+            "size": 160000,
+            "options": {},
+            "extension": null,
+            "html": "4e9e6f2881826863cecfb478239b0d974aee98fc",
+            "markdown": "837354ce8ef57be614b3e112b6e0474a6198bd57"
+        },
+        {
+            "name": "URLs in a row without a tilde",
+            "size": 40000,
+            "options": {},
+            "extension": "strikethrough",
+            "html": "dc9d0f47a7a0d46e1121a1b708b2d429af0fab49",
+            "markdown": "0fe27aeaa8b83db2ffbe017af2665cde31ffa46f"
+        },
+        {
+            "name": "Deletions around empty paragraphs",
+            "size": 20000,
+            "options": {
+                "strip_tags": true
+            },
+            "extension": "strikethrough",
+            "html": "ce393400113617d20e72c8aa66894520d92dc3a8",
+            "markdown": "86f7e437faa5a7fce15d1ddcb9eaeaea377667b8"
         },
         {
             "name": "Nested headings",
             "size": 20000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "5e064def55a55d79daa25e1d7f5bee0895ec7249",
             "markdown": "dc5b9d6852a8d17bc9c9d98717da6631da88846b"
         },
@@ -293,7 +459,7 @@
             "name": "Long text in nested headings",
             "size": 20000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "12873126efdb1b892b3cde37d528846b1c4ea73d",
             "markdown": "b8445bdee622c217de93a030596f9dee459beede"
         },
@@ -301,7 +467,7 @@
             "name": "Headings nested through table cells",
             "size": 20000,
             "options": {},
-            "table": true,
+            "extension": "table",
             "html": "8da4b18d191260f137f00c287b37ee2c3f017312",
             "markdown": "fd5253d75b0d454acf9fbc947015bb9469b7f93b"
         },
@@ -309,31 +475,47 @@
             "name": "Lines in nested blockquotes",
             "size": 20000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "a612487701a7748279b639e100519a4b73c91764",
             "markdown": "0b983c5cf8b394f83864946056c4a3b5118fb55c"
+        },
+        {
+            "name": "Lines which almost have nothing but a fence on them in a code block",
+            "size": 160000,
+            "options": {},
+            "extension": null,
+            "html": "bc35f440a11ddcf440d23ae5bd3143661e3009c3",
+            "markdown": "beebc7249615d4cfc7b988539aa0c7de3057102d"
         },
         {
             "name": "Lines in nested blockquotes, without the PCRE JIT",
             "size": 20000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "e354f5ee4847e8db9bd5a35d478ad1d0e674ffb3",
             "markdown": "94cb33d9d49b8f8c183543e88f37d663cb2f9efb"
+        },
+        {
+            "name": "Lists with their own numbers",
+            "size": 10000,
+            "options": {},
+            "extension": null,
+            "html": "26a73ad3a6007324b5183fa4dacce3e2ecfa7e29",
+            "markdown": "82a72d1fda8cad7644479944a7723e8ad10ec886"
         },
         {
             "name": "Lines in nested lists",
             "size": 20000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "acbe504dc7a9127f45658b1a0c9c854c80d57951",
-            "markdown": "f4a514270f8a591709de540a6f1418b39cb4eb4e"
+            "markdown": "be310068469e8fb81924f817d2a93a10f1a759c1"
         },
         {
             "name": "Lines in nested lists with long markers",
             "size": 10000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "553cd8f0647ebdaa546f766eaa3329e1959cd0ad",
             "markdown": "79a8fb60e9f25f0277b016d71847c4bc3c7ae37a"
         },
@@ -344,7 +526,7 @@
                 "strip_placeholder_links": true,
                 "remove_nodes": "span"
             },
-            "table": false,
+            "extension": null,
             "html": "94c312fda5e1fa45c5cda29b431e8b884aae90fc",
             "markdown": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
         },
@@ -354,7 +536,7 @@
             "options": {
                 "strip_tags": true
             },
-            "table": false,
+            "extension": null,
             "html": "3f615476406752dc3f81df5ab7c3adf1a0d7176a",
             "markdown": "d05a4bf6ecd96f0c2df6c7a2b6b5e39e281c038a"
         },
@@ -365,7 +547,7 @@
                 "strip_tags": true,
                 "remove_nodes": "s"
             },
-            "table": false,
+            "extension": null,
             "html": "157d55562e9fbfd7a698ad30dd1620c2f7c3e856",
             "markdown": "55b443b60176235ef09801153cca4e6da7494a0c"
         },
@@ -375,7 +557,7 @@
             "options": {
                 "strip_tags": true
             },
-            "table": false,
+            "extension": null,
             "html": "6ae0133802c9379fe6e5be8df1a20319600e3e4b",
             "markdown": "4139e3e5c0a1a75a737f1dca217155e11b1bf18e"
         },
@@ -383,7 +565,7 @@
             "name": "Code after more than one of the same large sibling",
             "size": 200000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "002d2f98bc9e4d4eb886fea25db2752f8e819f17",
             "markdown": "692dfa37c3157ad3761afb88a934e3fdfbfe9d87"
         },
@@ -391,7 +573,7 @@
             "name": "Nested code after a URL",
             "size": 60,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "7d136bc8eaa8f9f5e4baab2ec9f0e9f33cd10453",
             "markdown": "b916ab3804f0d669d496a80c7be919a31f22019d"
         },
@@ -399,15 +581,23 @@
             "name": "Nested code with text at each level",
             "size": 60,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "ed70d80df6d03eb785b5c718c42a63ac03e00251",
             "markdown": "930da7ffad96c44c64cd8012ede4c2b3490bce34"
+        },
+        {
+            "name": "Code elements in a pre with a custom converter for them",
+            "size": 16000,
+            "options": {},
+            "extension": "wrapped-code",
+            "html": "428cbaa17fa62485c1d25a399c62b0db8505eab2",
+            "markdown": "81985ecfc05e7089703fd5843c24f8e329767a4e"
         },
         {
             "name": "Runs of backticks of many different lengths in code",
             "size": 1000000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "04a5013efef81aec3272ccb7819eff939e7d3e31",
             "markdown": "f32ac82a2f4465da9b1dc4803ef8eb55faf71120"
         },
@@ -417,7 +607,7 @@
             "options": {
                 "strip_tags": true
             },
-            "table": false,
+            "extension": null,
             "html": "bcee7d24f4c006881e1f7005f3f54473b8bc4967",
             "markdown": "63c27781b158dd7a76cbe7d57bdba1e04ef7a5d4"
         },
@@ -428,7 +618,7 @@
                 "strip_tags": true,
                 "preserve_comments": true
             },
-            "table": true,
+            "extension": "table",
             "html": "fcb797b5cd8b01c3fe768591ec52190aae64da71",
             "markdown": "fffbd97bee324232124177f2f7a7df0952e1c0eb"
         },
@@ -436,9 +626,19 @@
             "name": "No-break spaces at the end of nested blockquotes",
             "size": 80000,
             "options": {},
-            "table": false,
+            "extension": null,
             "html": "e6c25cb1e8c3ace2a4663ccf5c4163ead2e5d0ed",
             "markdown": "35fcf2dfb8b5374f144428bc42305dd51ae017ff"
+        },
+        {
+            "name": "Text after a long run of breaks following a stripped block",
+            "size": 900,
+            "options": {
+                "strip_tags": true
+            },
+            "extension": null,
+            "html": "a4a690426a50a869aeea46c3474695f8893a53b7",
+            "markdown": "86f7e437faa5a7fce15d1ddcb9eaeaea377667b8"
         }
     ]
 }

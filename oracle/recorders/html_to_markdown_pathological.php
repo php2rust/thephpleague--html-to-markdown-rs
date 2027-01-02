@@ -3,13 +3,17 @@
 // (crates/html-to-markdown/tests/data/pathological.json):
 //
 // HtmlConverter::convert() of each case of tests/pathological/test.php, at
-// the second of its three sizes: the options, whether the table converter is
+// the second of its three sizes: the options, the converter which is
 // added, and the SHA-1 of the HTML and of the Markdown. The test builds the
 // HTML by the same rule.
 // Output: crates/html-to-markdown/tests/data/pathological.json
 // (scripts/record.sh).
 
+use League\HTMLToMarkdown\Converter\CodeConverter;
+use League\HTMLToMarkdown\Converter\ConverterInterface;
+use League\HTMLToMarkdown\Converter\StrikethroughConverter;
 use League\HTMLToMarkdown\Converter\TableConverter;
+use League\HTMLToMarkdown\ElementInterface;
 use League\HTMLToMarkdown\HtmlConverter;
 
 ini_set('memory_limit', '1G');
@@ -38,8 +42,25 @@ foreach ($cases as $name => $case) {
     $size = $case['sizes'][1];
     $html = $case['input']($size);
     $converter = new HtmlConverter($case['options'] ?? []);
-    if ('table' === ($case['extension'] ?? null)) {
-        $converter->getEnvironment()->addConverter(new TableConverter());
+    $added = match ($case['extension'] ?? null) {
+        'table' => new TableConverter(),
+        'strikethrough' => new StrikethroughConverter(),
+        // As in tests/pathological/convert.php
+        'wrapped-code' => new class implements ConverterInterface {
+            public function convert(ElementInterface $element): string
+            {
+                return (new CodeConverter())->convert($element);
+            }
+
+            public function getSupportedTags(): array
+            {
+                return ['code'];
+            }
+        },
+        null => null,
+    };
+    if (null !== $added) {
+        $converter->getEnvironment()->addConverter($added);
     }
     $markdown = $converter->convert($html);
     if (isset($case['expected']) && trim($case['expected']($size)) !== trim($markdown)) {
@@ -49,7 +70,7 @@ foreach ($cases as $name => $case) {
         'name' => $name,
         'size' => $size,
         'options' => (object) ($case['options'] ?? []),
-        'table' => isset($case['extension']),
+        'extension' => $case['extension'] ?? null,
         'html' => sha1($html),
         'markdown' => sha1($markdown),
     ];

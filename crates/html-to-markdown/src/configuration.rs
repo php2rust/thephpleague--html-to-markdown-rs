@@ -22,6 +22,7 @@ fn defaults() -> PhpArray {
     options.insert("use_autolinks", Value::Bool(true));
     options.insert("table_pipe_escape", string("\\|"));
     options.insert("table_caption_side", string("top"));
+    options.insert("table_preserve_line_breaks", Value::Bool(false));
     options
 }
 

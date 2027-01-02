@@ -3,6 +3,7 @@
 //!
 //! Upstream: league/html-to-markdown src/LineStart.php
 
+use crate::raw_html;
 use crate::text::{is_ascii_space, ltrim, rtrim, trim};
 
 /// `LineStart::escape($line)`.
@@ -65,6 +66,40 @@ pub fn ends_in_dashes(markdown: &str) -> bool {
     // Any `>` are from blockquotes
     let dashes = line.trim_start_matches([' ', '\t', '>']);
     !dashes.is_empty() && dashes.bytes().all(|b| b == b'-')
+}
+
+/// Whether some parsers would take the line for the start of a block, or the
+/// underline of a heading or table.
+pub fn might_start_block(line: &str) -> bool {
+    let line = line.trim_start_matches(is_ascii_space_char);
+    if line.starts_with(['#', '>', '=', ':', '|', '[']) || line.starts_with("```") {
+        return true;
+    }
+    if line.starts_with("~~~") {
+        return true;
+    }
+    let after_number = line.trim_start_matches(|c: char| c.is_ascii_digit());
+    if after_number.len() < line.len() && after_number.starts_with(['.', ')']) {
+        return true;
+    }
+    let after_marker = line.trim_start_matches(['-', '+', '*', '_']);
+    if after_marker.len() < line.len() {
+        return after_marker
+            .chars()
+            .next()
+            .is_none_or(|c| is_ascii_space_char(c) || matches!(c, '|' | ':'));
+    }
+    let Some(tag) = line.strip_prefix('<').filter(|tag| !tag.starts_with("br>")) else {
+        return false;
+    };
+    let tag = tag.strip_prefix('/').unwrap_or(tag);
+    let end = if tag.starts_with(|c: char| c.is_ascii_alphabetic()) {
+        tag.find(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
+            .unwrap_or(tag.len())
+    } else {
+        0
+    };
+    raw_html::might_start_block(&tag[..end])
 }
 
 fn escape_first_characters(line: &str) -> String {

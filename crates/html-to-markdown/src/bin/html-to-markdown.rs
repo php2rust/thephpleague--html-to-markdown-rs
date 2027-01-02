@@ -1,9 +1,7 @@
 //! The command `html-to-markdown`: converts a file, or its standard input,
 //! with the default options.
 //!
-//! PHP reads the standard input without waiting for it, so that the command
-//! does not wait at a terminal. Here a terminal is no input, and a pipe is
-//! read to its end.
+//! A terminal is no input, and a pipe is read to its end.
 //!
 //! It ports `bin/html-to-markdown`, which has no `.php` name and so no row in
 //! the class manifest.

@@ -2,13 +2,15 @@
 //!
 //! Upstream: league/html-to-markdown src/Converter/DefaultConverter.php src/Converter/DivConverter.php
 
+use std::iter;
+
 use php2rs_compatibility_tools::value::Thrown;
 
 use crate::dom::NodeId;
 use crate::element::ElementRef;
 use crate::engine::Engine;
 use crate::raw_html;
-use crate::text::{is_ascii_space, is_letter_or_number};
+use crate::text::{is_ascii_space, is_space, is_word, rtrim};
 
 impl Engine<'_> {
     pub(super) fn default(&mut self, element: ElementRef) -> Result<String, Thrown> {
@@ -30,15 +32,75 @@ impl Engine<'_> {
             if tag == "#cdata-section" {
                 return self.text(element);
             }
-            return Ok(self.dom.value(id).into_owned());
+            return Ok(self.stripped(id));
         }
         let keeps_comments = self.config.truthy("preserve_comments");
-        let mut markdown = raw_html::from_element(&self.dom, id, keeps_comments);
+        let strikethrough = self.converts_strikethrough();
+        let mut markdown = raw_html::from_element(&self.dom, id, keeps_comments, strikethrough);
         // Tables are only handled here if TableConverter is not used
         if tag == "table" {
             markdown.push_str("\n\n");
         }
         Ok(markdown)
+    }
+
+    /// The contents of an element without its tag.
+    fn stripped(&self, id: NodeId) -> String {
+        let tag = self.dom.tag_name(id);
+        let markdown = self.dom.value(id);
+        let trimmed = rtrim(&markdown);
+        // The text of a block would otherwise run into the text which follows
+        // it. Scripts and styles only start an HTML block, but do not break up
+        // the text around them.
+        if !raw_html::is_block_tag(tag) || matches!(tag, "script" | "style") || trimmed.is_empty() {
+            return markdown.into_owned();
+        }
+        if self.is_inside_inline_markdown {
+            match markdown[trimmed.len()..].matches('\n').count() {
+                0 if trimmed.len() < markdown.len() || self.is_followed_inline(id) => {
+                    return format!("{trimmed} ");
+                }
+                0 => return trimmed.to_owned(),
+                // What comes next might need a line of its own, such as after
+                // code kept as HTML
+                1 => return markdown.into_owned(),
+                _ => {}
+            }
+        }
+        format!("{trimmed}\n\n")
+    }
+
+    /// `RawHtml::isFollowedInline()`: whether anything comes after a block on
+    /// its line without a space of its own, which can also be after other
+    /// stripped tags or emphasis around it.
+    pub(super) fn is_followed_inline(&self, id: NodeId) -> bool {
+        let mut node = id;
+        let next = loop {
+            if let Some(next) = self.dom.next_sibling(node) {
+                break next;
+            }
+            // Another block takes care of what follows it
+            let Some(parent) = self
+                .dom
+                .parent(node)
+                .filter(|&parent| !raw_html::is_block_tag(self.dom.tag_name(parent)))
+            else {
+                return false;
+            };
+            // A link would keep the space inside of it, unless only its text
+            // is output
+            if self.dom.tag_name(parent) == "a"
+                && (!self.dom.attribute(parent, "href").is_empty()
+                    || !self.config.truthy("strip_placeholder_links"))
+            {
+                return false;
+            }
+            node = parent;
+        };
+        // The converter for text can leave out text which is only spaces
+        let value = self.dom.value(next);
+        let content = value.trim_start_matches(is_space);
+        !self.dom.is_text(next) || content.is_empty() || content.len() == value.len()
     }
 
     fn default_code(&mut self, element: ElementRef) -> Result<String, Thrown> {
@@ -47,14 +109,21 @@ impl Engine<'_> {
         let code_attributes = self.code_attributes.take();
         if self.dom.is_descendant_of(id, &["code", "pre"]) {
             if !is_pre && self.is_only_content_of_pre(element) {
-                self.code_attributes = Some(raw_html::attributes(&self.dom, id));
+                let strikethrough = self.converts_strikethrough();
+                self.code_attributes = Some(raw_html::attributes(&self.dom, id, strikethrough));
             }
             // Whatever that is converted to takes care of all of its contents
             return Ok(self.dom.value(id).into_owned());
         }
         if !self.config.truthy("strip_tags") {
             let code_attributes = code_attributes.as_deref().filter(|_| is_pre);
-            return Ok(raw_html::from_code_element(&self.dom, id, code_attributes));
+            let strikethrough = self.converts_strikethrough();
+            return Ok(raw_html::from_code_element(
+                &self.dom,
+                id,
+                code_attributes,
+                strikethrough,
+            ));
         }
         // The code inside of it could already be a code block
         let value = self.dom.value(id);
@@ -66,7 +135,7 @@ impl Engine<'_> {
         }
         // Only a converter for <pre> would have been given a line of its own
         let markdown = self.preformatted(id);
-        Ok(if markdown.starts_with('`') {
+        Ok(if markdown.ends_with("\n\n") {
             "\n\n".to_owned() + &markdown
         } else {
             markdown
@@ -86,9 +155,45 @@ impl Engine<'_> {
 
     pub(super) fn div(&self, id: NodeId) -> String {
         if self.config.truthy("strip_tags") {
-            return self.dom.value(id).into_owned() + "\n\n";
+            let markdown = self.dom.value(id);
+            // Some parsers only end the HTML of code or a comment at the end
+            // of a line, which a custom converter could add to
+            let content = markdown.trim_end_matches(|c| u8::try_from(c).is_ok_and(is_ascii_space));
+            if !self.is_at_end_of_heading(id)
+                || content.ends_with("</pre>")
+                || content.ends_with("-->")
+            {
+                return markdown.into_owned() + "\n\n";
+            }
+            // The heading ends the line itself, and a blank line would
+            // separate it from its underline
+            return if markdown.ends_with("\n\n") {
+                markdown.into_owned()
+            } else {
+                markdown.trim_end_matches('\n').to_owned()
+            };
         }
-        raw_html::from_element(&self.dom, id, false)
+        raw_html::from_element(&self.dom, id, false, self.converts_strikethrough())
+    }
+
+    fn is_at_end_of_heading(&self, id: NodeId) -> bool {
+        let dom = &self.dom;
+        for node in iter::once(id).chain(dom.ancestors(id)) {
+            match dom.tag_name(node) {
+                "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => return true,
+                // Something is output after the contents of these, or they have
+                // line breaks of their own
+                "a" | "blockquote" | "li" | "td" | "th" => return false,
+                _ => {}
+            }
+            if !dom
+                .following_siblings(node)
+                .all(|next| dom.is_whitespace(next))
+            {
+                return false;
+            }
+        }
+        false
     }
 }
 
@@ -146,8 +251,4 @@ fn escape_text(text: &str) -> Result<String, Thrown> {
         rest = &rest[c.len_utf8()..];
     }
     Ok(out)
-}
-
-fn is_word(c: Option<char>) -> Result<bool, Thrown> {
-    c.map_or(Ok(false), is_letter_or_number)
 }

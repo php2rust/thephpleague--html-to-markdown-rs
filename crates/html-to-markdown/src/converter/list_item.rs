@@ -2,13 +2,16 @@
 //!
 //! Upstream: league/html-to-markdown src/Converter/ListItemConverter.php
 
+use std::sync::LazyLock;
+
+use php2rs_compatibility_tools::regex::{Pcre, PcreError};
 use php2rs_compatibility_tools::value::Thrown;
 use php2rs_compatibility_tools::value::numeric::{is_numeric, string_to_int};
 
 use crate::dom::NodeId;
 use crate::engine::Engine;
 use crate::text::{ltrim, trim, truthy};
-use crate::{nesting_limit, no_break_spaces, preceding_markdown};
+use crate::{nesting_limit, no_break_spaces, pattern, preceding_markdown};
 
 impl Engine<'_> {
     pub(super) fn list_item(&mut self, id: NodeId) -> Result<String, Thrown> {
@@ -47,18 +50,19 @@ impl Engine<'_> {
         // If parent is an ol, use numbers, otherwise, use dashes
         if self.dom.parent_tag(id).unwrap_or("ul") == "ul" {
             let style = self.list_item_style(level == 0 && is_first)?;
-            let marker = pad_marker(style, &value, is_indented);
+            let marker = pad_marker(style, &value, is_indented)?;
             return Ok(format!("{prefix}{marker}{value}\n"));
         }
         let number = format!("{}.", self.list_item_number(id));
-        let marker = pad_marker(&number, &value, is_indented);
         // The lines after the first only belong to the item when indented as
         // far as the end of its marker
-        if is_indented && number.len() + 1 > 4 {
+        let value = if is_indented && number.len() + 1 > 4 {
             let indentation = format!("\n{}", " ".repeat(number.len() + 1));
-            let value = value.replace("\n    ", &indentation);
-            return Ok(format!("{prefix}{marker}{value}\n"));
-        }
+            value.replace("\n    ", &indentation)
+        } else {
+            value
+        };
+        let marker = pad_marker(&number, &value, is_indented)?;
         Ok(format!("{prefix}{marker}{value}\n"))
     }
 
@@ -88,6 +92,9 @@ impl Engine<'_> {
 
     fn list_item_number(&self, id: NodeId) -> i64 {
         let position = self.dom.sibling_position(id);
+        if let Some(number) = self.dom.list_number(id) {
+            return number;
+        }
         let start = self
             .dom
             .parent(id)
@@ -103,19 +110,52 @@ impl Engine<'_> {
     }
 }
 
+/// The item starts with the markers of two lists, and has another line.
+static NESTED_MARKERS: LazyLock<Result<Pcre, PcreError>> =
+    LazyLock::new(|| Pcre::new(br"/^(?:(?:[-*+]|\d+\.) +){2}[^\n]*\n/"));
+
+/// A line after a blank one, with one to three spaces more than it would need.
+static INDENTED_LINE: LazyLock<Result<Pcre, PcreError>> =
+    LazyLock::new(|| Pcre::new(br"/\n *\n(?: {4})*+ {1,3}[^ \n]/"));
+
+fn is_match(regex: &LazyLock<Result<Pcre, PcreError>>, value: &str) -> Result<bool, Thrown> {
+    pattern(regex)?
+        .is_match(value.as_bytes())
+        .map_err(|e| Thrown::new("LogicException", e.0, 0))
+}
+
+/// What follows the marker of a list which the text starts with.
+fn after_marker(text: &str) -> Option<&str> {
+    let after_number = text.trim_start_matches(|c: char| c.is_ascii_digit());
+    if after_number.len() < text.len() {
+        after_number.strip_prefix('.')
+    } else {
+        text.strip_prefix(['-', '*', '+'])
+    }
+}
+
 /// `getMarker()`: an item's contents start right after its marker. When that
 /// is a code block, any further indentation of the lines after it would become
-/// part of the code, so the block has to start just as far in as they do.
-fn pad_marker(marker: &str, value: &str, is_indented: bool) -> String {
-    let is_known = matches!(marker, "-" | "*" | "+")
-        || marker
-            .strip_suffix('.')
-            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
-    if is_indented && is_known && starts_with_code_block(value) {
+/// part of the code, so the block has to start just as far in as they do. The
+/// same goes for a bullet list, as its other items would otherwise be nested
+/// inside of the first one. For any other list, the few spaces which its marker
+/// falls short of only matter along with those of another, or with more after a
+/// blank line.
+fn pad_marker(marker: &str, value: &str, is_indented: bool) -> Result<String, Thrown> {
+    let is_bullet = matches!(marker, "-" | "*" | "+");
+    let starts_with_list = after_marker(value).is_some_and(|rest| rest.starts_with(' '));
+    let is_padded = is_indented
+        && after_marker(marker) == Some("")
+        && (starts_with_code_block(value)
+            || (starts_with_list
+                && ((is_bullet && value.starts_with(['-', '*', '+']) && value.contains('\n'))
+                    || is_match(&NESTED_MARKERS, value)?
+                    || is_match(&INDENTED_LINE, value)?)));
+    Ok(if is_padded {
         format!("{:<4}", format!("{marker} "))
     } else {
         format!("{marker} ")
-    }
+    })
 }
 
 /// ``/^`{3,}[^`\n]*\n/``.

@@ -7,18 +7,26 @@
 //!
 //! Upstream: league/html-to-markdown src/HtmlConverter.php
 
-use std::{iter, mem};
+mod blocks;
+mod delimiters;
+mod html;
 
+use std::mem;
+use std::sync::LazyLock;
+
+use php2rs_compatibility_tools::regex::{Pcre, PcreError};
 use php2rs_compatibility_tools::value::Thrown;
 
 use crate::configuration::Configuration;
-use crate::converter::{BuiltInConverter, Converter, emphasis};
-use crate::dom::{Dom, Kind, NodeId};
+use crate::converter::{
+    BuiltInConverter, Converter, TableState, emphasis, is_heading, strikethrough,
+};
+use crate::dom::{Dom, NodeId};
 use crate::element::{ElementRef, ExclamationMark};
 use crate::environment::Environment;
-use crate::preceding_markdown::{self, End};
-use crate::text::{is_ascii_space, is_space, ltrim, trim, truthy};
-use crate::{State, raw_html};
+use crate::preformatted_code::PreformattedCode;
+use crate::text::{is_ascii_space, is_space, ltrim, trim};
+use crate::{State, code_text, line_start, link_line_breaks, preceding_markdown, raw_html};
 
 #[expect(
     clippy::struct_excessive_bools,
@@ -31,6 +39,13 @@ pub struct Engine<'a> {
     /// The tags of `remove_nodes`.
     pub removed: Vec<String>,
     environment: &'a Environment,
+    /// What the converter for tables kept from before, such as from a part of
+    /// one on its own.
+    previous_table: Option<TableState>,
+    /// Which tags have the converter for strikethrough, and those along with
+    /// the ones of emphasis.
+    strikethrough_tags: Vec<&'static str>,
+    emphasis_tags: Vec<&'static str>,
     /// `RawHtml::FLATTENS_TABLE_CELLS`: whether table cells have a converter
     /// of their own, which puts each row on one line.
     pub flattens_table_cells: bool,
@@ -47,6 +62,18 @@ pub struct Engine<'a> {
     /// parsed. Set for everything which a converter of one's own has inside
     /// of raw HTML.
     pub might_not_be_parsed: bool,
+    /// `PrecedingMarkdown::DELIMITERS`: which of `~`, `*` and `_` have been
+    /// output, other than in code or a link's URL, since the start of the
+    /// paragraph, heading or list item, `]` after a link which might not be
+    /// one, and `[` after one at the start of a line. A backtick is one in a
+    /// `<script>` or `<style>`, in a list with an empty item.
+    pub delimiters: String,
+    /// `PreformattedCode::CONTEXT`: the structure of the `<pre>` being
+    /// converted, or which the code being converted is in.
+    pub pre_context: Option<PreformattedCode>,
+    /// `Backticks::HAS_CUSTOM_FENCE`: whether a converter of one's own has
+    /// output the fence for the code of the `<pre>` being converted.
+    pub has_custom_fence: bool,
     /// `DefaultConverter::$codeAttributes`: set when the `<code>` converted
     /// last is all there is in a `<pre>`, which is converted right after it.
     pub code_attributes: Option<String>,
@@ -57,13 +84,32 @@ pub struct Engine<'a> {
     /// Whether raw HTML has been output inside of the parent of the element
     /// being converted, at any depth.
     has_output_raw_html: bool,
+    /// Whether a tag which only some parsers start an HTML block at has been
+    /// output at the start of a line, with no blank line since then. Others
+    /// parse Markdown there, so only what is not safe in both has to be kept
+    /// as HTML.
+    is_after_unknown_tag: bool,
+    /// Whether such a tag has been output inside of the parent of the element
+    /// being converted, at any depth.
+    has_output_unknown_tag: bool,
+    /// Whether the element being converted is inside of a block which some
+    /// parsers only end at its closing tag, so none of the Markdown in it
+    /// would be parsed, even after a blank line.
+    is_inside_kept_block: bool,
+    /// Whether nothing has started a block of its own since one which was kept
+    /// as HTML. There is a blank line in between, but a tag further up could
+    /// still be open to some parsers, so code there is kept as HTML.
+    is_after_kept_block: bool,
+    /// Whether there is any code in the document, which is all that needs
+    /// protecting from HTML blocks.
+    has_code: bool,
     /// Whether the element being converted is inside of a table which gets
     /// converted without any HTML being kept in it. Any other table's rows
     /// can end up next to HTML which was output in a different place within
     /// the table.
     is_inside_clean_table: bool,
     /// Whether the element being converted is inside of inline Markdown.
-    is_inside_inline_markdown: bool,
+    pub is_inside_inline_markdown: bool,
     /// Whether a block-level element has been output inside of the parent of
     /// the element being converted, at any depth.
     has_output_block: bool,
@@ -73,6 +119,10 @@ pub struct Engine<'a> {
     /// HTML block, even at the start of a line, so it gets a blank line
     /// before it.
     follows_other_list_content: bool,
+    /// Whether a list item with nothing on its first line has been output
+    /// since the last paragraph or heading outside of a list, as some parsers
+    /// then take that item and the ones after it for a single paragraph.
+    follows_empty_list_item: bool,
     /// Whether the Markdown output for the element converted last starts with
     /// a link, or `None` when nothing was output for it.
     output_starts_with_link: Option<bool>,
@@ -84,61 +134,148 @@ pub struct Engine<'a> {
     leading_exclamation_mark: Option<ExclamationMark>,
 }
 
+/// What is known about an element before its children are converted.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is a local variable of convertChildren()"
+)]
+struct Start {
+    /// A deletion with a block in it, which gets the default converter.
+    is_around_block: bool,
+    leading_blank_line: &'static str,
+    can_start_list: bool,
+    starts_html_block: bool,
+    starts_in_raw_html: bool,
+    starts_after_unknown_tag: bool,
+    /// Some parsers leave everything in it as it is, wherever it is on a line.
+    is_always_raw: bool,
+    might_stay_open: bool,
+    is_block: bool,
+    has_custom_code: bool,
+    /// The language of the code in a `<pre>`, as an attribute.
+    code_attributes: String,
+    was_after_raw_html: bool,
+    was_after_unknown_tag: bool,
+    was_after_kept_block: bool,
+    had_output_raw_html: bool,
+    had_output_unknown_tag: bool,
+    had_output_block: bool,
+}
+
 /// What the conversion of an element's children says about it.
 #[derive(Default)]
 struct Contents {
     /// Whether the first output of them starts with a link.
     starts_with_link: Option<bool>,
     exclamation_mark: Option<ExclamationMark>,
+    pre_context: Option<PreformattedCode>,
 }
+
+/// What a table inside of another one cannot use or change.
+struct OuterTable {
+    state: TableState,
+    /// Whether the rows of the inner one continue those of the outer one.
+    is_among_rows: bool,
+}
+
+/// An item with nothing on its first line, other than the markers of lists
+/// inside of it or a single word.
+static EMPTY_ITEM: LazyLock<Result<Pcre, PcreError>> = LazyLock::new(|| {
+    Pcre::new(br"~^\s*+(?:(?:(?:[-*+]|\d++\.)[^\S\n]*+)++|\S++[^\S\n]*+)(?:\n|\z)~u")
+});
 
 impl<'a> Engine<'a> {
     pub fn new(
-        dom: Dom,
+        mut dom: Dom,
         environment: &'a Environment,
         state: &'a mut State,
     ) -> Result<Self, Thrown> {
         let config = environment.config();
-        let removed = config.string("remove_nodes", "")?;
+        let converter = |tag: &str| environment.get_converter_by_tag(tag);
+        // No tag name is empty
+        let removed: Vec<String> = config
+            .string("remove_nodes", "")?
+            .split(' ')
+            .filter(|tag| !tag.is_empty())
+            .map(str::to_owned)
+            .collect();
+        // Any other converter for a <br> could have output of its own, which
+        // belongs where the <br> is
+        if converter("a").is(BuiltInConverter::Link)
+            && matches!(
+                converter("br"),
+                Converter::BuiltIn(BuiltInConverter::HardBreak)
+            )
+        {
+            link_line_breaks::move_out_of_links(&mut dom, &removed);
+        }
+        let strikethrough_tags: Vec<&'static str> = strikethrough::TAGS
+            .iter()
+            .copied()
+            .filter(|tag| converter(tag).is(BuiltInConverter::Strikethrough))
+            .collect();
+        let emphasis_tags = emphasis::TAGS
+            .iter()
+            .chain(&strikethrough_tags)
+            .copied()
+            .collect();
+        let has_code = dom
+            .descendants()
+            .any(|id| matches!(dom.tag_name(id), "code" | "pre"));
+        // None of what is kept between the parts of a table ends up in
+        // another document
+        let previous_table = converter("table")
+            .is(BuiltInConverter::Table)
+            .then(|| mem::take(&mut state.table));
         let mut engine = Self {
             dom,
             config,
             state,
-            // No tag name is empty
-            removed: removed
-                .split(' ')
-                .filter(|tag| !tag.is_empty())
-                .map(str::to_owned)
-                .collect(),
+            removed,
             environment,
-            flattens_table_cells: false,
+            previous_table,
+            strikethrough_tags,
+            emphasis_tags,
+            flattens_table_cells: !converter("td").is_default(),
             keeps_all_code_as_html: false,
             is_left_as_it_is: false,
             might_not_be_parsed: false,
+            delimiters: String::new(),
+            pre_context: None,
+            has_custom_fence: false,
             code_attributes: None,
             is_after_raw_html: false,
             has_output_raw_html: false,
+            is_after_unknown_tag: false,
+            has_output_unknown_tag: false,
+            is_inside_kept_block: false,
+            is_after_kept_block: false,
+            has_code,
             is_inside_clean_table: false,
             is_inside_inline_markdown: false,
             has_output_block: false,
             follows_other_list_content: false,
+            follows_empty_list_item: false,
             output_starts_with_link: None,
             output_has_inner_blank_line: false,
             leading_exclamation_mark: None,
         };
-        engine.flattens_table_cells = !engine.converter("td").is_default();
         engine.keeps_all_code_as_html = engine.lacks_block_converters()
             || (engine.flattens_table_cells
                 && engine
                     .dom
                     .has_malformed_table(config.truthy("preserve_comments")));
-        // None of what is kept between the parts of a table ends up in
-        // another document
-        if engine.converter("table").is(BuiltInConverter::Table) {
-            engine.state.column_alignments = Some(Vec::new());
-            engine.state.caption = None;
-        }
         Ok(engine)
+    }
+
+    /// Converts the element which the document is in, and returns the Markdown
+    /// of the document.
+    pub fn convert_document(mut self, root: ElementRef) -> Result<String, Thrown> {
+        let result = self.convert_children(root, None);
+        if let Some(table) = self.previous_table.take() {
+            self.state.table = table;
+        }
+        result.map(|()| self.dom.markdown())
     }
 
     /// Whether blocks could be output without what the other converters rely
@@ -154,12 +291,54 @@ impl<'a> Engine<'a> {
     }
 
     /// `getConverterByTag($tag)`.
-    fn converter(&self, tag: &str) -> Converter<'a> {
+    pub fn converter(&self, tag: &str) -> Converter<'a> {
         self.environment.get_converter_by_tag(tag)
+    }
+
+    /// `getConverter($element)`: strikethrough cannot go around blocks, so a
+    /// deletion with any of those in it gets the default converter instead.
+    fn converter_of(&self, id: NodeId) -> Converter<'a> {
+        if self.is_deletion_around_block(id) {
+            Converter::BuiltIn(BuiltInConverter::Default)
+        } else {
+            self.converter(self.dom.tag_name(id))
+        }
+    }
+
+    fn is_deletion_around_block(&self, id: NodeId) -> bool {
+        let tag = self.dom.tag_name(id);
+        self.is_strikethrough(tag) && self.dom.contains_block(id) && !self.is_removed(tag)
+    }
+
+    /// `usesDefaultCodeConversion()`.
+    fn uses_default_code_conversion(&self) -> bool {
+        matches!(
+            self.converter("code"),
+            Converter::BuiltIn(BuiltInConverter::Code)
+        )
     }
 
     pub fn is_removed(&self, tag: &str) -> bool {
         self.removed.iter().any(|removed| removed == tag)
+    }
+
+    /// `StrikethroughConverter::IS_ENABLED`: whether that converter is used,
+    /// which makes tildes in text special.
+    pub const fn converts_strikethrough(&self) -> bool {
+        !self.strikethrough_tags.is_empty()
+    }
+
+    pub fn strikethrough_tags(&self) -> &[&'static str] {
+        &self.strikethrough_tags
+    }
+
+    pub fn is_strikethrough(&self, tag: &str) -> bool {
+        self.strikethrough_tags.contains(&tag)
+    }
+
+    /// The tags of emphasis, along with those of strikethrough.
+    pub fn emphasis_tags(&self) -> &[&'static str] {
+        &self.emphasis_tags
     }
 
     /// What a `<br>` becomes.
@@ -177,9 +356,13 @@ impl<'a> Engine<'a> {
         self.keeps_all_code_as_html || self.might_not_be_parsed || self.is_inside_inline_markdown
     }
 
-    /// `convertChildren($element)`: converts the children of the node, then
-    /// replaces it by a text node with its Markdown.
-    pub fn convert_children(&mut self, element: ElementRef) -> Result<(), Thrown> {
+    /// `convertChildren($element, $preContext)`: converts the children of the
+    /// node, then replaces it by a text node with its Markdown.
+    fn convert_children(
+        &mut self,
+        element: ElementRef,
+        pre_context: Option<PreformattedCode>,
+    ) -> Result<(), Thrown> {
         let id = element.id;
         self.output_starts_with_link = None;
         self.leading_exclamation_mark = None;
@@ -191,121 +374,674 @@ impl<'a> Engine<'a> {
         }
         // Whatever is left as it is below does not start with a link either
         self.output_starts_with_link = Some(false);
-        if self.is_part_of_code(id) {
+        if self.is_part_of_code(id, pre_context) {
             return Ok(());
         }
         // Give converter a chance to inspect/modify the DOM before children
         // are converted
         let tag = self.dom.tag_name(id).to_owned();
-        let converter = self.converter(&tag);
+        let tag = tag.as_str();
+        let is_around_block = self.is_deletion_around_block(id);
+        let converter = self.converter_of(id);
+        let separator = if self.is_stripped_block(id, converter) {
+            self.separate_from_inline_content(id)
+        } else {
+            None
+        };
+        let is_padded = separator.is_some() && {
+            let value = self.dom.value(id);
+            trim(&value).len() != value.len()
+        };
         if converter.ignores_children() {
             // They could otherwise change how what comes next is converted,
             // such as by ending a block of raw HTML
             self.dom.remove_children(id);
         }
         self.pre_convert(converter, element)?;
+        self.unwrap_nested_emphasis(id, tag, converter);
+        if (self.follows_empty_list_item || !self.delimiters.is_empty())
+            && self.starts_inline_content(id)
+        {
+            self.delimiters.clear();
+            self.follows_empty_list_item = false;
+        }
 
+        let start = self.start_element(id, tag, converter, is_around_block);
+        let outer_table = self.start_nested_table(id, tag, converter);
+        let mut contents = self.convert_contents(id, tag, converter, &start)?;
+        if contents.pre_context.is_none() {
+            contents.pre_context = pre_context;
+        }
+        let contains_block = self.has_output_block;
+        // Escaping would break a block's own Markdown, and would show where
+        // Markdown is not parsed
+        self.is_left_as_it_is = contains_block || start.starts_in_raw_html;
+        let mut markdown =
+            self.convert_to_markdown(element, tag, converter, &start, contents.pre_context)?;
+        if let Some(outer) = outer_table {
+            self.end_nested_table(outer);
+        }
+        if start.is_around_block {
+            // The deletion after it would otherwise be taken for part of the
+            // same run, as there are no blocks left in it
+            self.dom.mark_as_around_block(id, true);
+        }
+        self.escape_leading_tilde(id, tag, converter, &mut markdown);
+
+        let ends_html_block = self.end_html_block(id, tag, converter, &start, &mut markdown);
+        self.add_delimiters(id, converter, &markdown);
+        if tag == "li"
+            && crate::pattern(&EMPTY_ITEM)?
+                .is_match(markdown.as_bytes())
+                .unwrap_or(true)
+        {
+            self.follows_empty_list_item = true;
+        }
+        // This does not depend on which converter the emphasis or heading has,
+        // as breaks inside of it are kept either way
+        if emphasis::TAGS.contains(&tag)
+            || converter.is(BuiltInConverter::Strikethrough)
+            || is_heading(tag)
+        {
+            markdown = self.without_lone_breaks(id, markdown);
+        }
+        self.has_output_block = start.had_output_block
+            || (!markdown.is_empty()
+                && (contains_block || (!tag.starts_with('#') && raw_html::is_block_tag(tag))));
+        self.note_raw_html(id, converter, &start, &markdown, ends_html_block);
+        self.add_leading_blank_line(id, converter, &start, &mut markdown);
+        self.note_kept_tags(tag, converter, &start, &markdown, ends_html_block);
+
+        self.end_element(id, converter, &start, &contents, markdown);
+        if let Some(separator) = separator {
+            self.remove_needless_separator(separator, is_padded);
+        }
+        Ok(())
+    }
+
+    /// Works out what depends on what came before the element, which its
+    /// children would change.
+    fn start_element(
+        &mut self,
+        id: NodeId,
+        tag: &str,
+        converter: Converter<'_>,
+        is_around_block: bool,
+    ) -> Start {
         let was_after_raw_html = self.is_after_raw_html;
-        // This has to be worked out first, since it depends on what came
-        // before the element
+        let was_after_kept_block = self.is_after_kept_block;
+        if self.is_after_kept_block
+            && !is_heading(tag)
+            && tag != "p"
+            && self.starts_on_own_line(id, converter)
+        {
+            self.is_after_kept_block = false;
+        }
         let leading_blank_line = self.leading_blank_line(id, converter);
-        let starts_html_block = self.is_kept_as_html(id, converter)
-            && (raw_html::is_block_tag(&tag) || self.can_output_line_break(id));
+        let can_start_list = matches!(tag, "ol" | "ul") && !self.cannot_start_line(id);
+        let is_kept = self.is_kept_as_html(id, converter);
+        // Any other tag only starts one when it is alone on its line
+        let starts_html_block =
+            is_kept && (raw_html::is_block_tag(tag) || self.can_output_line_break(id));
         if starts_html_block {
             self.is_after_raw_html = true;
         } else if self.starts_on_own_line(id, converter) {
             self.is_after_raw_html = false;
         }
 
-        let starts_in_raw_html = self.is_after_raw_html;
-        let had_output_raw_html = mem::take(&mut self.has_output_raw_html);
-        let had_output_block = mem::take(&mut self.has_output_block);
-        let contents = self.convert_contents(id, &tag, converter)?;
-        let contains_block = self.has_output_block;
+        let might_stay_open = self.might_start_unclosed_block(id, converter);
+        let was_after_unknown_tag = self.is_after_unknown_tag;
+        let mut is_always_raw = false;
+        if self.is_after_unknown_tag {
+            let is_after_blank_line = !leading_blank_line.is_empty()
+                || (self.starts_on_own_line(id, converter) && self.follows_blank_line(id));
+            self.is_after_unknown_tag = !is_after_blank_line || self.might_be_trimmed(id);
+        } else if is_kept && !tag.starts_with('#') && raw_html::might_start_block(tag) {
+            self.is_after_unknown_tag = self.might_start_line(id);
+            is_always_raw = !self.is_after_unknown_tag && matches!(tag, "math" | "svg");
+        }
+        let starts_after_unknown_tag = self.is_after_unknown_tag;
+        self.is_after_unknown_tag |= is_always_raw;
+        Start {
+            is_around_block,
+            leading_blank_line,
+            can_start_list,
+            starts_html_block,
+            starts_in_raw_html: self.is_after_raw_html,
+            starts_after_unknown_tag,
+            is_always_raw,
+            might_stay_open,
+            is_block: self.is_output_as_block(id, converter),
+            has_custom_code: tag == "pre" && self.has_custom_code(id),
+            code_attributes: if tag == "pre" && self.is_inside_kept_block {
+                self.language_attribute(id)
+            } else {
+                String::new()
+            },
+            was_after_raw_html,
+            was_after_unknown_tag,
+            was_after_kept_block,
+            had_output_raw_html: mem::take(&mut self.has_output_raw_html),
+            had_output_unknown_tag: mem::take(&mut self.has_output_unknown_tag),
+            had_output_block: mem::take(&mut self.has_output_block),
+        }
+    }
 
-        // Escaping would break a block's own Markdown, and would show where
-        // Markdown is not parsed
-        self.is_left_as_it_is = contains_block || starts_in_raw_html;
-        let markdown = self.convert_to_markdown(element, &tag, converter, starts_in_raw_html)?;
-        // This does not depend on which converter the emphasis has, as breaks
-        // inside of it are kept either way
-        let mut markdown = if emphasis::TAGS.contains(&tag.as_str()) {
-            self.without_lone_breaks(id, markdown)
+    /// A table inside of another one cannot use or change what is kept for the
+    /// one around it.
+    fn start_nested_table(
+        &mut self,
+        id: NodeId,
+        tag: &str,
+        converter: Converter<'_>,
+    ) -> Option<OuterTable> {
+        if tag != "table"
+            || !converter.is(BuiltInConverter::Table)
+            || !self.dom.is_descendant_of(id, &["table"])
+        {
+            return None;
+        }
+        let is_in_flat_cell = self.is_inside_flat_cell(id);
+        let is_among_rows = !is_in_flat_cell && self.is_directly_inside_table(id);
+        let table = &mut self.state.table;
+        let alignments = if is_in_flat_cell {
+            None
+        } else if is_among_rows {
+            // Its rows continue the ones before it, so only the caption is
+            // kept apart
+            table.column_alignments.clone()
         } else {
-            markdown
+            Some(Vec::new())
         };
-        self.has_output_block = had_output_block
-            || (!markdown.is_empty()
-                && (contains_block || (!tag.starts_with('#') && raw_html::is_block_tag(&tag))));
+        let inner = table.nested(alignments);
+        Some(OuterTable {
+            state: mem::replace(table, inner),
+            is_among_rows,
+        })
+    }
 
-        if self.is_removed(&tag) || (starts_html_block && markdown.is_empty()) {
-            // Nothing inside of a removed element was output at all, and one
-            // can also be left out for what it contains
-            self.is_after_raw_html = was_after_raw_html;
-        } else if starts_html_block {
+    fn end_nested_table(&mut self, outer: OuterTable) {
+        let inner = mem::replace(&mut self.state.table, outer.state);
+        let table = &mut self.state.table;
+        table.fillers_left = inner.fillers_left;
+        if outer.is_among_rows {
+            table.column_alignments = inner.column_alignments;
+        }
+        // A converter of one's own which unwraps the table might not have
+        // output its caption
+        if let Some(inner) = inner.caption.filter(|caption| !caption.is_empty()) {
+            let caption = table.caption.get_or_insert_default();
+            if !caption.is_empty() {
+                caption.push_str("\n\n");
+            }
+            caption.push_str(&inner);
+        }
+    }
+
+    /// `unwrapNestedEmphasis()`: another pair of delimiters inside of the same
+    /// kind of emphasis would change what the outer ones mean, such as
+    /// `**foo**` for italics inside of italics.
+    fn unwrap_nested_emphasis(&mut self, id: NodeId, tag: &str, converter: Converter<'_>) {
+        let (class, tags): (_, &[&'static str]) = if converter.is(BuiltInConverter::Strikethrough) {
+            (BuiltInConverter::Strikethrough, &self.strikethrough_tags)
+        } else {
+            let tags: &[&'static str] = match tag {
+                "b" | "strong" => &["b", "strong"],
+                "em" | "i" => &["em", "i"],
+                _ => return,
+            };
+            (BuiltInConverter::Emphasis, tags)
+        };
+        // Any other converter could do something else with some of them, such
+        // as those with a certain attribute
+        let tags: Vec<&'static str> = tags
+            .iter()
+            .copied()
+            .filter(|tag| {
+                matches!(self.converter(tag), Converter::BuiltIn(converter) if converter == class)
+                    && !self.is_removed(tag)
+            })
+            .collect();
+        if tags.contains(&tag) {
+            self.dom.unwrap_descendants(id, &tags);
+        }
+    }
+
+    /// Whether the node stays as it is, for the code it is in.
+    fn is_part_of_code(&self, id: NodeId, pre_context: Option<PreformattedCode>) -> bool {
+        // Highlighted code is read from the original document. Explicit
+        // removals and converters of one's own for code are kept. The
+        // outermost code takes the text of any code inside of it, which would
+        // otherwise be escaped again at each level.
+        self.dom.is_descendant_of(id, &["pre", "code"])
+            && (code_text::tag_name(&self.dom, id) != "code"
+                || self.dom.is_descendant_of(id, &["code"])
+                || (pre_context.is_none() && self.uses_default_code_conversion()))
+    }
+
+    /// Converts the children to Markdown.
+    fn convert_contents(
+        &mut self,
+        id: NodeId,
+        tag: &str,
+        converter: Converter<'_>,
+        start: &Start,
+    ) -> Result<Contents, Thrown> {
+        let mut contents = Contents::default();
+        let is_clean_table = tag == "table"
+            && !converter.is_default()
+            && !self.is_inside_inline_markdown
+            && !self.contains_html(id);
+        if is_clean_table {
+            self.is_inside_clean_table = true;
+        }
+        let follows_other_list_content = mem::take(&mut self.follows_other_list_content);
+        // Nothing in a removed element is output, and each part of it could
+        // otherwise look at everything output before it
+        if self.dom.first_child(id).is_some() && !self.is_removed(tag) {
+            // Any other converter could trim the blank lines which would end
+            // the raw HTML before its contents. One which extends the
+            // converter for a <div> usually keeps them, as that one does.
+            let might_not_be_parsed = self.might_not_be_parsed;
+            let might_be_trimmed = (start.starts_in_raw_html || start.starts_after_unknown_tag)
+                && !converter.is_bundled()
+                && !converter.is(BuiltInConverter::Div);
+            if might_be_trimmed {
+                self.might_not_be_parsed = true;
+            }
+            // One which extends the converter for emphasis puts its delimiters
+            // around whatever is in any other tag as well
+            let is_inside_inline_markdown = self.is_inside_inline_markdown;
+            self.is_inside_inline_markdown = is_inside_inline_markdown
+                || converter.is_emphasis()
+                || raw_html::puts_contents_inline(
+                    &self.dom,
+                    id,
+                    self.flattens_table_cells,
+                    follows_other_list_content,
+                );
+            let is_list = matches!(tag, "ol" | "ul") && !converter.is_default();
+            let was_inside_kept_block = self.is_inside_kept_block;
+            self.is_inside_kept_block = was_inside_kept_block
+                || ((start.is_block || raw_html::might_hide_markdown(tag))
+                    && self.is_kept_as_html(id, converter));
+            if tag == "ol" {
+                self.dom.number_list_items(id);
+            }
+            let children = self.dom.child_elements(id);
+            // Converters of one's own expect a code child to be converted
+            // first. This is decided once, before an earlier sibling can
+            // disappear or be replaced with text.
+            if tag == "pre"
+                && !(matches!(
+                    converter,
+                    Converter::BuiltIn(BuiltInConverter::Preformatted)
+                ) && self.uses_default_code_conversion())
+            {
+                contents.pre_context = Some(PreformattedCode::new(&self.dom, id, &self.removed));
+            }
+            self.dom.mark_as_around_block(id, start.is_around_block);
+            for child in children {
+                // A converter of one's own would otherwise find the text of
+                // what is left out right next to the fence of the code
+                if contents.pre_context.is_some_and(|pre| pre.code.is_some())
+                    && !self.dom.is_whitespace(child.id)
+                    && !matches!(
+                        code_text::tag_name(&self.dom, child.id),
+                        "code" | "#comment"
+                    )
+                {
+                    self.dom.set_final_markdown(child.id, String::new());
+                    continue;
+                }
+                // An item ends whatever HTML block is in the one before it,
+                // but not one which the whole list is in. After an empty one,
+                // or in a list which shares its line with a marker, some
+                // parsers do not find where the next starts.
+                if is_list
+                    && self.dom.tag_name(child.id) == "li"
+                    && !self.follows_other_list_content
+                    && !self.follows_empty_list_item
+                    && !self.is_inside_inline_markdown
+                {
+                    self.is_after_unknown_tag = start.starts_after_unknown_tag;
+                }
+                self.convert_children(child, contents.pre_context)?;
+                if might_be_trimmed && self.output_has_inner_blank_line {
+                    self.might_not_be_parsed = might_not_be_parsed;
+                }
+                contents.starts_with_link =
+                    contents.starts_with_link.or(self.output_starts_with_link);
+                // Only one child can have this set, as nothing but whitespace
+                // is output before it
+                contents.exclamation_mark =
+                    self.leading_exclamation_mark.or(contents.exclamation_mark);
+            }
+            self.dom.mark_as_around_block(id, false);
+            self.is_inside_inline_markdown = is_inside_inline_markdown;
+            self.is_inside_kept_block = was_inside_kept_block;
+            self.might_not_be_parsed = might_not_be_parsed;
+        }
+        self.follows_other_list_content = follows_other_list_content;
+        if is_clean_table {
+            self.is_inside_clean_table = false;
+        }
+        Ok(contents)
+    }
+
+    /// `convertToMarkdown($element)`.
+    fn convert_to_markdown(
+        &mut self,
+        element: ElementRef,
+        tag: &str,
+        converter: Converter<'_>,
+        start: &Start,
+        pre_context: Option<PreformattedCode>,
+    ) -> Result<String, Thrown> {
+        if self.is_removed(tag) {
+            return Ok(String::new());
+        }
+        // Whatever converter it has, inline code cannot be left as Markdown
+        // where that might not get parsed. Without one, it is not converted to
+        // Markdown.
+        let id = element.id;
+        if tag == "code"
+            && !converter.is_default()
+            && !self.dom.is_descendant_of(id, &["pre"])
+            && (self.is_inside_kept_block
+                || self.is_where_markdown_might_not_be_parsed(id, self.is_after_any_html()))
+        {
+            let code = code_text::inline(&self.dom, id, &self.removed);
+            return Ok(raw_html::from_code(&code, "code"));
+        }
+        // Tags in code are not raw HTML, so only what came before a <pre>
+        // matters to it
+        let is_after_html = tag != "pre" && self.is_after_any_html();
+        let might_not_be_parsed = self.might_not_be_parsed;
+        self.might_not_be_parsed = might_not_be_parsed
+            || start.starts_in_raw_html
+            || start.starts_after_unknown_tag
+            || (self.is_inside_kept_block && matches!(tag, "pre" | "code"))
+            || (!tag.starts_with('#')
+                && self.is_where_markdown_might_not_be_parsed(id, is_after_html));
+        let outer_context = mem::replace(&mut self.pre_context, pre_context);
+        let had_custom_fence = mem::replace(&mut self.has_custom_fence, start.has_custom_code);
+        let markdown = self.convert(converter, element);
+        self.has_custom_fence = had_custom_fence;
+        self.pre_context = outer_context;
+        self.might_not_be_parsed = might_not_be_parsed;
+        let markdown = markdown?;
+        // Only literal text is escaped at a new paragraph, before it mixes with
+        // Markdown from other converters. Spaces there would hide a marker from
+        // being escaped, or add up to the indentation of a code block.
+        if converter.is(BuiltInConverter::Text)
+            && self.config.truthy("strip_tags")
+            && self.follows_blank_line_and_spaces(id)
+        {
+            return Ok(line_start::escape(markdown.trim_start_matches(' ')));
+        }
+        Ok(markdown)
+    }
+
+    /// A `~` from another converter could otherwise start a code block along
+    /// with the delimiters of a deletion inside of it.
+    fn escape_leading_tilde(
+        &self,
+        id: NodeId,
+        tag: &str,
+        converter: Converter<'_>,
+        markdown: &mut String,
+    ) {
+        if !self.converts_strikethrough()
+            || converter.is_bundled()
+            || raw_html::is_block_tag(tag)
+            || !ltrim(&self.dom.value(id)).starts_with('~')
+            || self.dom.is_descendant_of(id, &["pre"])
+        {
+            return;
+        }
+        let is_space = |c: char| u8::try_from(c).is_ok_and(is_ascii_space);
+        let content = markdown.trim_start_matches(is_space);
+        if content.starts_with("~~~") {
+            let start = markdown.len() - content.len();
+            markdown.replace_range(start..=start, "&#126;");
+        }
+    }
+
+    /// Ends the line, or the paragraph, after an element kept as HTML whose
+    /// block some parsers might not end otherwise. Returns whether that ended
+    /// the block.
+    fn end_html_block(
+        &self,
+        id: NodeId,
+        tag: &str,
+        converter: Converter<'_>,
+        start: &Start,
+        markdown: &mut String,
+    ) -> bool {
+        let is_inside_inline_markdown = self.is_inside_inline_markdown;
+        // Any code block which cannot be fenced is output as HTML as well
+        let might_stay_open = start.might_stay_open
+            || (tag == "pre"
+                && markdown.starts_with("<pre>")
+                && !markdown.ends_with('\n')
+                && !self.is_inside_flat_table(id)
+                && self.might_start_line(id));
+        let mut ends_html_block = false;
+        if might_stay_open && !markdown.is_empty() {
+            let is_followed = self.is_followed_on_line(id);
+            if !start.is_block {
+                if self.has_code && (is_followed || markdown.contains('\n')) {
+                    markdown.insert_str(0, "<wbr>");
+                }
+            } else if is_followed && !(is_inside_inline_markdown && self.is_inside_delimiters(id)) {
+                // Inside of delimiters, one of those could end the line of a
+                // block after this one instead of its tag
+                let is_only_line =
+                    is_inside_inline_markdown || (tag != "#comment" && self.is_inside_kept_tag(id));
+                // Whatever comes after a blank line which is already there is
+                // parsed as Markdown
+                if !is_only_line || !markdown.ends_with("\n\n") {
+                    markdown.truncate(markdown.trim_end_matches('\n').len());
+                    markdown.push_str(if is_only_line { "\n" } else { "\n\n" });
+                }
+                ends_html_block = !is_only_line;
+            }
+        }
+
+        if tag == "pre"
+            && self.is_inside_kept_block
+            && !converter.is_default()
+            && markdown.starts_with("<pre>")
+        {
+            markdown.truncate(markdown.trim_end_matches('\n').len());
+            let contents = markdown
+                .strip_prefix("<pre>")
+                .and_then(|contents| contents.strip_suffix("</pre>"))
+                .filter(|_| !start.code_attributes.is_empty());
+            if let Some(contents) = contents {
+                // Only right after the <pre> is a newline discarded
+                let contents = contents
+                    .strip_prefix("&#10;")
+                    .or_else(|| contents.strip_prefix('\n'))
+                    .unwrap_or(contents);
+                *markdown = format!(
+                    "<pre><code{}>{contents}</code></pre>",
+                    start.code_attributes
+                );
+            }
+            if !is_inside_inline_markdown {
+                markdown.push_str("\n\n");
+            }
+        }
+        if tag == "head"
+            && self.has_code
+            && markdown.starts_with("<head><")
+            && !self.is_removed_head(id)
+        {
+            markdown.insert("<head>".len(), '\n');
+        }
+        ends_html_block
+    }
+
+    /// Updates what is known about raw HTML from the output for the element.
+    fn note_raw_html(
+        &mut self,
+        id: NodeId,
+        converter: Converter<'_>,
+        start: &Start,
+        markdown: &str,
+        ends_html_block: bool,
+    ) {
+        let ends_on_blank_line = self.ends_on_blank_line(id, converter, markdown);
+        if ends_html_block {
+            self.is_after_raw_html = false;
+        } else if start.starts_html_block {
             // Its closing tag can start one too
             self.is_after_raw_html = true;
-        } else if self.ends_on_blank_line(&tag, converter, &markdown) {
+        } else if ends_on_blank_line {
             self.is_after_raw_html = false;
-        } else if raw_html::starts_block(&markdown) || self.is_table_rows(id, converter) {
+        } else if raw_html::starts_block(markdown) || self.is_table_rows(id, converter) {
             // Anything else output as HTML, such as a comment, as well as
             // table rows which no blank line follows, since whatever comes
             // next would be taken as another row, cells and all
             self.is_after_raw_html = true;
         }
-
-        let leading_blank_line =
-            self.leading_blank_line_of_list(id, &tag, converter, leading_blank_line, &markdown);
-        // A comment ends its own HTML block, so it only matters to what is on
-        // the same line
-        if !trim(&markdown).is_empty() && tag != "#comment" {
-            self.follows_other_list_content = (tag != "li" || converter.is_default())
-                && !self.ends_on_blank_line(&tag, converter, &markdown);
+        if ends_html_block {
+            self.is_after_kept_block = true;
+        } else if ends_on_blank_line {
+            self.is_after_kept_block = false;
         }
+        if start.is_always_raw || ends_html_block || ends_on_blank_line {
+            self.is_after_unknown_tag = false;
+        }
+        if markdown.is_empty() {
+            self.is_after_kept_block = start.was_after_kept_block;
+        }
+        // Nothing inside of a removed element was output at all, and one can
+        // also be left out for what it contains
+        if self.is_removed(self.dom.tag_name(id))
+            || (start.starts_html_block && markdown.is_empty())
+        {
+            self.is_after_raw_html = start.was_after_raw_html;
+        }
+    }
+
+    /// Puts what the element needs to start a line of its own before it.
+    fn add_leading_blank_line(
+        &mut self,
+        id: NodeId,
+        converter: Converter<'_>,
+        start: &Start,
+        markdown: &mut String,
+    ) {
+        let mut blank_line = start.leading_blank_line;
+        let mut can_start_list = start.can_start_list && !converter.is_default();
+        if self.is_inside_inline_markdown && trim(markdown).is_empty() {
+            blank_line = "";
+            can_start_list = false;
+        } else if self.is_inside_inline_markdown && !blank_line.is_empty() {
+            // In a list which comes first in an item, the lines after that are
+            // already indented further than its contents
+            let content = markdown.trim_start_matches([' ', '\n']).len();
+            markdown.drain(..markdown.len() - content);
+        }
+        if blank_line.is_empty()
+            && can_start_list
+            && self.needs_blank_line_to_start_list(id, markdown)
+        {
+            blank_line = self.missing_blank_line(id);
+            // The first item of a nested list already ends the line before it
+            if markdown.starts_with('\n') {
+                blank_line = blank_line.strip_prefix('\n').unwrap_or_default();
+            }
+        }
+        self.follows_other_list_content =
+            self.is_followed_as_other_list_content(id, converter, markdown);
         if !markdown.is_empty() {
-            markdown.insert_str(0, leading_blank_line);
+            markdown.insert_str(0, blank_line);
             // Otherwise whatever came next could be taken as part of it
             if self.is_outside_of_its_container(id, converter) {
                 markdown.push('\n');
             }
         }
         // Text is escaped on its own, and is by far the most common node
-        if tag != "#text" && self.needs_separator(id, &markdown) {
+        if self.dom.tag_name(id) != "#text" && self.needs_separator(id, markdown) {
             markdown.insert(0, ' ');
         }
+    }
 
-        // List items trim the blank line which ended the raw HTML, and any
-        // converter which is not bundled might. Where there was raw HTML in
-        // them, only one after the last tag counts.
-        let contains_raw_html = self.has_output_raw_html;
-        if !self.is_after_raw_html
-            && (was_after_raw_html || contains_raw_html)
-            && (tag == "li" || !converter.is_bundled())
-        {
-            let start = if contains_raw_html {
+    /// List items trim the blank line which ended the raw HTML, and any
+    /// converter which is not bundled might. Where there was raw HTML in them,
+    /// only one after the last tag counts.
+    fn note_kept_tags(
+        &mut self,
+        tag: &str,
+        converter: Converter<'_>,
+        start: &Start,
+        markdown: &str,
+        ends_html_block: bool,
+    ) {
+        let might_trim = tag == "li" || !converter.is_bundled();
+        let lacks_blank_line = |contains_tag: bool| {
+            let start = if contains_tag {
                 markdown.rfind('<').unwrap_or(0)
             } else {
                 0
             };
-            self.is_after_raw_html = !markdown[start..].contains("\n\n");
+            !markdown[start..].contains("\n\n")
+        };
+        let contains_raw_html = self.has_output_raw_html;
+        if !self.is_after_raw_html && (start.was_after_raw_html || contains_raw_html) && might_trim
+        {
+            self.is_after_raw_html = lacks_blank_line(contains_raw_html);
         }
-        self.has_output_raw_html =
-            had_output_raw_html || contains_raw_html || self.is_after_raw_html;
+        // A code block output as HTML has its own blank line after it, which
+        // could get trimmed as well
+        let is_html_code_block = tag == "pre" && raw_html::starts_block(ltrim(markdown));
+        self.has_output_raw_html = start.had_output_raw_html
+            || contains_raw_html
+            || ends_html_block
+            || is_html_code_block
+            || self.is_after_raw_html;
 
-        // A `!` right before a link would make an image out of it. This is
-        // checked here rather than for the link itself, since only now is it
-        // known whether anything output around the link separates the two. A
-        // `[` in text is escaped on its own. One at the start of a table can
-        // be from a caption, which is only output there. One at the start of a
-        // stripped link can be from a link inside of it, if there was
-        // whitespace before that.
+        let contains_unknown_tag = self.has_output_unknown_tag;
+        if markdown.is_empty() {
+            self.is_after_unknown_tag = start.was_after_unknown_tag;
+        } else if !self.is_after_unknown_tag
+            && (start.was_after_unknown_tag || contains_unknown_tag)
+            && might_trim
+        {
+            self.is_after_unknown_tag = lacks_blank_line(contains_unknown_tag);
+        }
+        self.has_output_unknown_tag =
+            start.had_output_unknown_tag || contains_unknown_tag || self.is_after_unknown_tag;
+    }
+
+    /// Replaces the element by its Markdown.
+    ///
+    /// A `!` right before a link would make an image out of it. This is
+    /// checked here rather than for the link itself, since only now is it
+    /// known whether anything output around the link separates the two. A `[`
+    /// in text is escaped on its own. One at the start of a table can be from
+    /// a caption, which is only output there. One at the start of a stripped
+    /// link can be from a link inside of it, if there was whitespace before
+    /// that.
+    fn end_element(
+        &mut self,
+        id: NodeId,
+        converter: Converter<'_>,
+        start: &Start,
+        contents: &Contents,
+        mut markdown: String,
+    ) {
         let starts_with_link = markdown.starts_with('[')
             && (converter.is(BuiltInConverter::Link)
                 || converter.is(BuiltInConverter::Table)
                 || contents.starts_with_link == Some(true));
         let exclamation_mark = if starts_with_link {
             let might_not_be_parsed =
-                self.is_where_markdown_might_not_be_parsed(id, was_after_raw_html);
+                self.is_where_markdown_might_not_be_parsed(id, start.was_after_raw_html);
             self.dom
                 .escape_preceding_exclamation_mark(id, might_not_be_parsed)
         } else {
@@ -313,39 +1049,36 @@ impl<'a> Engine<'a> {
                 .exclamation_mark
                 .and_then(|mark| self.escape_leading_exclamation_mark(id, &mut markdown, mark))
         };
-
         self.output_starts_with_link = (!markdown.is_empty()).then_some(starts_with_link);
         self.leading_exclamation_mark = exclamation_mark;
         self.output_has_inner_blank_line = ltrim(&markdown).contains("\n\n");
         self.dom.set_final_markdown(id, markdown);
-        Ok(())
     }
 
-    /// After a paragraph, only a number of 1 with something after it can
-    /// start a list.
-    fn leading_blank_line_of_list(
-        &self,
-        id: NodeId,
-        tag: &str,
-        converter: Converter<'_>,
-        blank_line: &'static str,
-        markdown: &str,
-    ) -> &'static str {
-        if !blank_line.is_empty()
-            || tag != "ol"
-            || self.is_inside_inline_markdown
-            || converter.is_default()
-            || can_interrupt_paragraph(markdown)
-        {
-            return blank_line;
+    /// Nothing has to be kept apart if there is no output, or if that has a
+    /// separator of its own.
+    fn remove_needless_separator(&mut self, separator: NodeId, is_padded: bool) {
+        let dom = &self.dom;
+        let Some(output) = dom
+            .parent(separator)
+            .and_then(|_| dom.next_sibling(separator))
+        else {
+            return;
+        };
+        let markdown = dom.value(output);
+        if !trim(&markdown).is_empty() && !markdown.starts_with(&*dom.value(separator)) {
+            return;
         }
-        let blank_line = self.missing_blank_line(id);
-        // The first item of a nested list already ends the line before it
-        if markdown.starts_with('\n') {
-            blank_line.strip_prefix('\n').unwrap_or_default()
-        } else {
-            blank_line
-        }
+        // Whitespace in the block was left out because of the separator, but it
+        // can still be needed before what comes next
+        let is_needed = is_padded
+            && markdown.is_empty()
+            && dom
+                .next_node(output)
+                .is_some_and(|next| !dom.is_block(next));
+        let replacement = if is_needed { " " } else { "" };
+        self.dom
+            .set_final_markdown(separator, replacement.to_owned());
     }
 
     /// Whether a backtick or backslash output before the element would merge
@@ -364,7 +1097,8 @@ impl<'a> Engine<'a> {
             return false;
         }
         if markdown.starts_with('`') {
-            preceding_markdown::ends_in_delimiter_hazard(&self.dom, id)
+            (self.converts_strikethrough() && preceding_markdown::ends_in_tilde(&self.dom, id))
+                || preceding_markdown::ends_in_delimiter_hazard(&self.dom, id)
         } else {
             preceding_markdown::ends_in_escape(&self.dom, id)
         }
@@ -373,12 +1107,12 @@ impl<'a> Engine<'a> {
     /// A break kept as HTML would start an HTML block if it ended up on a line
     /// of its own, such as between two lists, and nothing up to the next blank
     /// line would be parsed as Markdown. Whether it does is only known once
-    /// everything inside of the emphasis has been converted. The same goes for
-    /// one after nothing but the marker of a list item or other block, which
-    /// there are many kinds of in different parsers, so any text with a space
-    /// after it could be one.
+    /// everything inside of the emphasis or heading has been converted. The
+    /// same goes for one after nothing but the marker of a list item or other
+    /// block, which there are many kinds of in different parsers, so any text
+    /// with a space after it could be one.
     fn without_lone_breaks(&self, id: NodeId, markdown: String) -> String {
-        if !markdown.contains("<br>") || self.dom.levels_inside(id, emphasis::TAGS, &[]) > 0 {
+        if !markdown.contains("<br>") || self.keeps_breaks_around(id) {
             return markdown;
         }
         let mut out = String::with_capacity(markdown.len());
@@ -431,326 +1165,6 @@ impl<'a> Engine<'a> {
         mark.backslashes += count;
         is_at_start.then_some(mark)
     }
-
-    /// Whether the node stays as it is, for the code it is in.
-    fn is_part_of_code(&self, id: NodeId) -> bool {
-        // HTML inside <code> and <pre> blocks is not converted to Markdown,
-        // except for a code tag, which needs to be converted by the
-        // CodeConverter. The outermost code takes the text of any code inside
-        // of it, which would otherwise be escaped again at each level.
-        self.dom.is_descendant_of(id, &["pre", "code"])
-            && (self.dom.tag_name(id) != "code" || self.dom.is_descendant_of(id, &["code"]))
-    }
-
-    /// Converts the children to Markdown.
-    fn convert_contents(
-        &mut self,
-        id: NodeId,
-        tag: &str,
-        converter: Converter<'_>,
-    ) -> Result<Contents, Thrown> {
-        let mut contents = Contents::default();
-        let is_clean_table = tag == "table"
-            && !converter.is_default()
-            && !self.is_inside_inline_markdown
-            && !self.contains_html(id);
-        if is_clean_table {
-            self.is_inside_clean_table = true;
-        }
-        let follows_other_list_content = mem::take(&mut self.follows_other_list_content);
-        // Nothing in a removed element is output, and each part of it could
-        // otherwise look at everything output before it
-        if self.dom.first_child(id).is_some() && !self.is_removed(tag) {
-            // Any other converter could trim the blank lines which would end
-            // the raw HTML before its contents. One which extends the
-            // converter for a <div> usually keeps them, as that one does.
-            let might_not_be_parsed = self.might_not_be_parsed;
-            let might_be_trimmed = self.is_after_raw_html
-                && !converter.is_bundled()
-                && !converter.is(BuiltInConverter::Div);
-            if might_be_trimmed {
-                self.might_not_be_parsed = true;
-            }
-            let is_inside_inline_markdown = self.is_inside_inline_markdown;
-            // Following something else, an item in a list gets a blank line
-            let starts_list =
-                tag == "li" && follows_other_list_content && raw_html::is_in_list(&self.dom, id);
-            self.is_inside_inline_markdown = is_inside_inline_markdown
-                || (!starts_list
-                    && raw_html::puts_contents_inline(&self.dom, id, self.flattens_table_cells));
-            for child in self.dom.child_elements(id) {
-                self.convert_children(child)?;
-                if might_be_trimmed && self.output_has_inner_blank_line {
-                    self.might_not_be_parsed = might_not_be_parsed;
-                }
-                contents.starts_with_link =
-                    contents.starts_with_link.or(self.output_starts_with_link);
-                // Only one child can have this set, as nothing but whitespace
-                // is output before it
-                contents.exclamation_mark =
-                    self.leading_exclamation_mark.or(contents.exclamation_mark);
-            }
-            self.is_inside_inline_markdown = is_inside_inline_markdown;
-            self.might_not_be_parsed = might_not_be_parsed;
-        }
-        self.follows_other_list_content = follows_other_list_content;
-        if is_clean_table {
-            self.is_inside_clean_table = false;
-        }
-        Ok(contents)
-    }
-
-    /// `convertToMarkdown($element)`.
-    fn convert_to_markdown(
-        &mut self,
-        element: ElementRef,
-        tag: &str,
-        converter: Converter<'_>,
-        starts_in_raw_html: bool,
-    ) -> Result<String, Thrown> {
-        if self.is_removed(tag) {
-            return Ok(String::new());
-        }
-        // Whatever converter it has, inline code cannot be left as Markdown
-        // where that might not get parsed. Without one, it is not converted to
-        // Markdown.
-        let id = element.id;
-        if tag == "code"
-            && !converter.is_default()
-            && !self.dom.is_descendant_of(id, &["pre"])
-            && self.is_where_markdown_might_not_be_parsed(id, self.is_after_raw_html)
-        {
-            return Ok(raw_html::from_code(&raw_html::code(&self.dom, id), "code"));
-        }
-        // Tags in code are not raw HTML, so only what came before a <pre>
-        // matters to it
-        let is_after_raw_html = tag != "pre" && self.is_after_raw_html;
-        let might_not_be_parsed = self.might_not_be_parsed;
-        self.might_not_be_parsed = might_not_be_parsed
-            || starts_in_raw_html
-            || (!tag.starts_with('#')
-                && self.is_where_markdown_might_not_be_parsed(id, is_after_raw_html));
-        let markdown = self.convert(converter, element);
-        self.might_not_be_parsed = might_not_be_parsed;
-        markdown
-    }
-
-    /// `is_after_raw_html` is whether what came right before the element is
-    /// raw HTML.
-    fn is_where_markdown_might_not_be_parsed(&self, id: NodeId, is_after_raw_html: bool) -> bool {
-        is_after_raw_html
-            || self.keeps_all_code_as_html
-            || self.might_not_be_parsed
-            || (self.flattens_table_cells
-                && !self.is_inside_clean_table
-                && raw_html::is_inside_table(&self.dom, id))
-    }
-
-    /// Whether any HTML would be output among the rows of a table.
-    fn contains_html(&self, id: NodeId) -> bool {
-        self.dom.children(id).any(|child| {
-            let tag = self.dom.tag_name(child);
-            // A caption is output apart from the rows, and anything which is
-            // not an element could be output as it is
-            tag != "#text"
-                && (tag.starts_with('#')
-                    || matches!(tag, "caption" | "pre" | "table")
-                    || self.is_kept_as_html(child, self.converter(tag))
-                    || self.contains_html(child))
-        })
-    }
-
-    fn is_kept_as_html(&self, id: NodeId, converter: Converter<'_>) -> bool {
-        let tag = self.dom.tag_name(id);
-        if !raw_html::is_valid_tag_name(tag) || self.is_removed(tag) {
-            return false;
-        }
-        if converter.is(BuiltInConverter::Link) {
-            return !truthy(self.dom.attribute(id, "href"))
-                && !self.config.truthy("strip_placeholder_links");
-        }
-        if !(converter.is_default() || converter.is(BuiltInConverter::Div))
-            || self.config.truthy("strip_tags")
-        {
-            return false;
-        }
-        // sanitize() removes these from the start of the output when they
-        // have no attributes
-        !matches!(tag, "html" | "body")
-            || !self.dom.attributes(id).is_empty()
-            || !self.is_root_or_its_body(id)
-    }
-
-    fn is_root_or_its_body(&self, id: NodeId) -> bool {
-        let Some(parent) = self.dom.parent(id) else {
-            return false;
-        };
-        if self.dom.tag_name(id) == "html" {
-            return matches!(self.dom.kind(parent), Kind::Document);
-        }
-        // After anything other than a tag, such as </head>, the body's own
-        // tag could be at the start of a line
-        self.dom.tag_name(parent) == "html"
-            && matches!(self.end_of_siblings(id).last(), None | Some(b'>'))
-    }
-
-    fn end_of_siblings(&self, id: NodeId) -> End {
-        preceding_markdown::end_of_siblings(&self.dom, id, &mut 0)
-    }
-
-    /// Whether the contents of an element could have a line break in them. A
-    /// tag which does not start an HTML block no matter what only starts one
-    /// when it is alone on its line.
-    fn can_output_line_break(&self, id: NodeId) -> bool {
-        self.dom.children(id).any(|child| {
-            let tag = self.dom.tag_name(child);
-            if tag == "#text" {
-                // Other text has its line breaks collapsed
-                return self.dom.value(child).contains(['\r', '\n'])
-                    && self.converter(tag).is_default();
-            }
-            if matches!(tag, "code" | "img") {
-                return false;
-            }
-            let is_inline = matches!(tag, "a" | "b" | "em" | "i" | "strong")
-                || (!tag.starts_with('#')
-                    && !raw_html::is_block_tag(tag)
-                    && self.converter(tag).is_default());
-            !is_inline || self.can_output_line_break(child)
-        })
-    }
-
-    /// Whether the element's Markdown is certain to start on a line of its own
-    /// where Markdown is parsed.
-    fn starts_on_own_line(&self, id: NodeId, converter: Converter<'_>) -> bool {
-        if converter.is_default() || self.is_inside_inline_markdown {
-            return false;
-        }
-        match self.dom.tag_name(id) {
-            // These get a blank line put before them
-            "blockquote" | "ol" | "pre" | "table" | "ul" => true,
-            "li" => {
-                raw_html::is_in_list(&self.dom, id)
-                    && (self.follows_other_list_content || raw_html::starts_line(&self.dom, id))
-            }
-            // Which only matters when there is something to reset
-            "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" => {
-                self.is_after_raw_html && self.follows_blank_line(id)
-            }
-            _ => false,
-        }
-    }
-
-    /// What some elements need before them, which are not recognized unless
-    /// they start on their own line, outside of any HTML block.
-    fn leading_blank_line(&self, id: NodeId, converter: Converter<'_>) -> &'static str {
-        let tag = self.dom.tag_name(id);
-        let can_need_one = match tag {
-            // These would otherwise be run into the inline Markdown before
-            // them, such as an image. On the same line as raw HTML, they
-            // cannot be parsed as Markdown either way.
-            "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "hr" | "p" => !self.is_after_raw_html,
-            "blockquote" | "ol" | "pre" | "table" | "ul" => true,
-            "li" if self.follows_other_list_content => true,
-            _ => self.is_outside_of_its_container(id, converter),
-        };
-        if !can_need_one || converter.is_default() || self.is_inside_inline_markdown {
-            return "";
-        }
-        // A list inside of another is already put on a line of its own, which
-        // is enough to continue the outer one
-        if !self.is_after_raw_html && matches!(tag, "ol" | "ul" | "li" | "tr") {
-            let is_nested = match self.dom.parent_tag(id) {
-                Some("li") => true,
-                Some("ol" | "ul") => {
-                    !self.follows_other_list_content && raw_html::starts_line(&self.dom, id)
-                }
-                _ => false,
-            };
-            if is_nested {
-                return "";
-            }
-        }
-        self.missing_blank_line(id)
-    }
-
-    fn missing_blank_line(&self, id: NodeId) -> &'static str {
-        if self.follows_blank_line(id) {
-            ""
-        } else if self.end_of_siblings(id).last() == Some(b'\n') {
-            "\n"
-        } else {
-            "\n\n"
-        }
-    }
-
-    /// Whether it is a table row or list item with no table or list around it
-    /// to keep it apart from what is next to it.
-    fn is_outside_of_its_container(&self, id: NodeId, converter: Converter<'_>) -> bool {
-        !converter.is_default()
-            && match self.dom.tag_name(id) {
-                "tr" => !self.dom.is_descendant_of(id, &["table"]),
-                "li" => !raw_html::is_in_list(&self.dom, id),
-                _ => false,
-            }
-    }
-
-    fn is_table_rows(&self, id: NodeId, converter: Converter<'_>) -> bool {
-        !converter.is_default()
-            && (self.dom.tag_name(id) == "table" || self.is_outside_of_its_container(id, converter))
-    }
-
-    fn follows_blank_line(&self, id: NodeId) -> bool {
-        let mut siblings = 0;
-        for node in iter::once(id).chain(self.dom.ancestors(id)) {
-            // Only those which output nothing before their contents can be
-            // looked past
-            if node != id {
-                let converter = self.converter(self.dom.tag_name(node));
-                if self.is_kept_as_html(node, converter)
-                    || !(converter.is_default() || converter.is(BuiltInConverter::Div))
-                {
-                    return false;
-                }
-            }
-            let end = preceding_markdown::end_of_siblings(&self.dom, node, &mut siblings);
-            if !end.is_empty() {
-                return end.is_blank_line();
-            }
-        }
-        true
-    }
-
-    fn ends_on_blank_line(&self, tag: &str, converter: Converter<'_>, markdown: &str) -> bool {
-        matches!(
-            tag,
-            "blockquote"
-                | "h1"
-                | "h2"
-                | "h3"
-                | "h4"
-                | "h5"
-                | "h6"
-                | "hr"
-                | "ol"
-                | "p"
-                | "pre"
-                | "table"
-                | "ul"
-        ) && !converter.is_default()
-            && !self.is_inside_inline_markdown
-            && markdown.ends_with("\n\n")
-    }
-}
-
-/// `~^\s*+1\. {1,2}\S~`.
-fn can_interrupt_paragraph(markdown: &str) -> bool {
-    markdown
-        .trim_start_matches(|c| u8::try_from(c).is_ok_and(is_ascii_space))
-        .strip_prefix("1. ")
-        .map(|item| item.strip_prefix(' ').unwrap_or(item))
-        .and_then(|item| item.bytes().next())
-        .is_some_and(|b| !is_ascii_space(b))
 }
 
 /// Whether nothing but whitespace, or what could be the marker of a block, is

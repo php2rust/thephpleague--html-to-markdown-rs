@@ -1,9 +1,11 @@
-//! tests/BinTest.php of league/html-to-markdown 5.2.8.
+//! tests/BinTest.php of league/html-to-markdown 5.4.0.
 //!
 //! Upstream: league/html-to-markdown tests/BinTest.php
 
 use std::io::Write;
 use std::process::{Command, Output, Stdio};
+use std::thread;
+use std::time::Duration;
 
 const HEADER_HTML: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/header.html");
 const HEADER_MD: &str = include_str!("data/header.md");
@@ -76,6 +78,37 @@ fn testStdin() {
         text(HEADER_MD.as_bytes()).trim(),
         text(&output.stdout).trim()
     );
+}
+
+#[test]
+fn testSlowStdin() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_html-to-markdown"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut pipe = child.stdin.take().unwrap();
+    for line in ["<p>Hello</p>\n", "<p>World</p>\n"] {
+        thread::sleep(Duration::from_secs(1));
+        pipe.write_all(line.as_bytes()).unwrap();
+    }
+    drop(pipe);
+    let output = child.wait_with_output().unwrap();
+    assert_eq!(Some(0), output.status.code());
+    assert_eq!("Hello\n\nWorld", text(&output.stdout).trim());
+}
+
+/// `script` of util-linux runs the command in a pseudo-terminal.
+#[cfg(target_os = "linux")]
+#[test]
+fn testNoInputInTerminal() {
+    let output = Command::new("script")
+        .args(["-qec", env!("CARGO_BIN_EXE_html-to-markdown"), "/dev/null"])
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert_eq!(Some(1), output.status.code());
+    assert!(text(&output.stdout).contains("Usage:"));
 }
 
 /// What the PHP command writes in the cases without an upstream test.

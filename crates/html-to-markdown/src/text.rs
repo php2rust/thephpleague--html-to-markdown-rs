@@ -92,6 +92,11 @@ pub fn is_letter_or_number(c: char) -> Result<bool, Thrown> {
         .map_err(|e| Thrown::new("LogicException", e.0, 0))
 }
 
+/// The same for what might be next to something.
+pub fn is_word(c: Option<char>) -> Result<bool, Thrown> {
+    c.map_or(Ok(false), is_letter_or_number)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

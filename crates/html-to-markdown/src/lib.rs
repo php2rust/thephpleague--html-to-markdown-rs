@@ -1,6 +1,6 @@
 //! An unofficial Rust port of
 //! [league/html-to-markdown](https://github.com/thephpleague/html-to-markdown)
-//! 5.2.8: HTML to Markdown, as a library and a command.
+//! 5.4.0: HTML to Markdown, as a library and a command.
 //!
 //! ```
 //! use php2rs_compatibility_tools::value::{PhpArray, Value};
@@ -37,6 +37,7 @@
 //! Upstream: league/html-to-markdown src/HtmlConverter.php src/HtmlConverterInterface.php
 
 mod backticks;
+mod code_text;
 mod configuration;
 mod converter;
 mod dom;
@@ -48,10 +49,12 @@ mod engine;
 mod environment;
 pub mod interfaces;
 mod line_start;
+mod link_line_breaks;
 mod link_syntax;
 mod nesting_limit;
 mod no_break_spaces;
 mod preceding_markdown;
+mod preformatted_code;
 mod raw_html;
 mod text;
 
@@ -61,13 +64,15 @@ use php2rs_compatibility_tools::regex::{Pcre, PcreError};
 use php2rs_compatibility_tools::value::{PhpArray, Thrown};
 
 pub use self::configuration::{Configuration, coerce_to_string};
+use self::converter::TableState;
 pub use self::converter::{BuiltInConverter, Converter};
 use self::dom::Dom;
 use self::engine::Engine;
 pub use self::environment::Environment;
 use self::interfaces::SharedConverter;
 pub use self::interfaces::{
-    ConfigurationAwareInterface, ConverterInterface, ElementInterface, PreConverterInterface,
+    ConfigurationAwareInterface, Conversion, ConverterInterface, ElementInterface,
+    PreConverterInterface,
 };
 use self::text::is_php_space;
 
@@ -76,10 +81,8 @@ use self::text::is_php_space;
 struct State {
     /// `ListItemConverter::$listItemStyle`.
     list_item_style: Option<String>,
-    /// `TableConverter::$columnAlignments` (`null` is `None`).
-    column_alignments: Option<Vec<&'static str>>,
-    /// `TableConverter::$caption`.
-    caption: Option<String>,
+    /// What `TableConverter` keeps between the parts of a table.
+    table: TableState,
 }
 
 /// A converter's lock poisoned by a panic in an earlier call.
@@ -120,10 +123,7 @@ impl HtmlConverter {
     pub fn with_environment(environment: Environment) -> Self {
         Self {
             environment,
-            state: State {
-                column_alignments: Some(Vec::new()),
-                ..State::default()
-            },
+            state: State::default(),
         }
     }
 
@@ -198,9 +198,9 @@ impl HtmlConverter {
             ));
         };
         let root = dom.element(root);
-        let mut engine = Engine::new(dom, &self.environment, &mut self.state)?;
-        engine.convert_children(root)?;
-        Ok(sanitize(&engine.dom.markdown()))
+        let markdown =
+            Engine::new(dom, &self.environment, &mut self.state)?.convert_document(root)?;
+        Ok(sanitize(&markdown))
     }
 }
 

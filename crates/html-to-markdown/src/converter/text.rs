@@ -2,6 +2,7 @@
 //!
 //! Upstream: league/html-to-markdown src/Converter/TextConverter.php
 
+use std::iter;
 use std::sync::LazyLock;
 
 use php2rs_compatibility_tools::regex::{Pcre, PcreError};
@@ -11,8 +12,8 @@ use crate::dom::NodeId;
 use crate::element::ElementRef;
 use crate::engine::Engine;
 use crate::preceding_markdown::{self, MAX_SIBLINGS};
-use crate::text::{is_php_space, is_space};
-use crate::{backticks, line_start, no_break_spaces, pattern, raw_html};
+use crate::text::{is_php_space, is_space, is_word};
+use crate::{backticks, line_start, link_syntax, no_break_spaces, pattern, raw_html};
 
 static LETTER: LazyLock<Result<Pcre, PcreError>> = LazyLock::new(|| Pcre::new(b"/\\p{L}/u"));
 
@@ -31,8 +32,13 @@ impl Engine<'_> {
         let mut markdown = no_break_spaces::collapse_others(text);
 
         let is_escaped = parent != Some("div") || self.config.truthy("strip_tags");
+        let is_inside_a = self.dom.is_descendant_of(id, &["a"]);
         if is_escaped {
-            markdown = escape_with_backslashes(&markdown);
+            markdown = if is_inside_a {
+                escape_with_backslashes(&markdown)
+            } else {
+                escape_words(&markdown)?
+            };
             if let Some(start) = self.heading_start(id, &markdown) {
                 markdown.insert(start, '\\');
             }
@@ -44,13 +50,6 @@ impl Engine<'_> {
             if is_underline(&markdown[start..]) {
                 markdown.insert(start, '\\');
             }
-        }
-        // Any `*` is already escaped
-        if markdown.starts_with(['-', '+'])
-            && markdown[1..].starts_with(' ')
-            && self.is_after_break_in_list_item(id)
-        {
-            markdown.insert(0, '\\');
         }
         if !markdown.is_empty() && markdown.chars().all(is_space) {
             let is_dropped = self.dom.next_node(id).is_none_or(|next| {
@@ -66,6 +65,19 @@ impl Engine<'_> {
             .replace('&', "&amp;")
             .replace('<', "&lt;")
             .replace('>', "&gt;");
+        if let Some(at) = self.list_marker(id, &markdown)
+            && self.starts_line_outside_of_paragraph(id, &markdown)
+        {
+            // Any `*` is already escaped. A backslash would show if an HTML
+            // block before the text reaches it.
+            let marker = char::from(markdown.as_bytes()[at]);
+            let marker = if self.might_not_be_parsed {
+                format!("&#{};", u32::from(marker))
+            } else {
+                format!("\\{marker}")
+            };
+            markdown.replace_range(at..=at, &marker);
+        }
         // A backslash would show where the <div> keeps its text in an HTML
         // block, but a blank line inside of it ends the block, and the <div>
         // could be in the middle of a line, where it is parsed. Markdown takes
@@ -82,17 +94,26 @@ impl Engine<'_> {
                 markdown.replace_range(..1, "&#35;");
             }
         }
+        markdown = self.without_nested_links(id, markdown);
+        markdown = self.without_link_definition(id, markdown, is_inside_a);
         if markdown.contains('^') {
-            escape_carets(&mut markdown, self.dom.is_descendant_of(id, &["a"]));
+            escape_carets(&mut markdown, is_inside_a);
         }
-        markdown = escape_tildes(&backticks::escape_text(&markdown))?;
+        markdown = backticks::escape_text(&markdown);
+        markdown = if !self.converts_strikethrough() {
+            escape_tildes(&markdown)?
+        } else if is_escaped {
+            escape_deletions(&markdown, is_inside_a, br"\~")?
+        } else {
+            escape_deletions(&markdown, is_inside_a, b"&#126;")?
+        };
 
         // On a line of its own, such as `:-`, this would make a table out of
         // the line before it, and any `|` in code after it would then end the
         // code. Text split across nodes could add up to one. As `- ` cannot,
         // it is left as a list marker.
         if let Some(start) = delimiter_row_start(&markdown)
-            && self.might_start_line(id)
+            && self.text_might_start_line(id)
         {
             let entity = if markdown[start..].starts_with(':') {
                 "&#58;"
@@ -116,7 +137,97 @@ impl Engine<'_> {
     }
 
     fn needs_word_separator(&self, id: NodeId) -> bool {
-        preceding_markdown::end_of_inline_content(&self.dom, id).is_some_and(|b| !is_php_space(b))
+        preceding_markdown::end_of_inline_content(&self.dom, id)
+            .last()
+            .is_some_and(|b| !is_php_space(b))
+    }
+
+    /// Where the character is which makes a list marker of the start of the
+    /// text, if it is one:
+    /// `~^ ?+(?:\d{1,9}+(?=[.)])|(?=[-+]))(?=.(?: ))~`.
+    fn list_marker(&self, id: NodeId, markdown: &str) -> Option<usize> {
+        let text = markdown.strip_prefix(' ').unwrap_or(markdown);
+        let after_number = text.trim_start_matches(|c: char| c.is_ascii_digit());
+        let digits = text.len() - after_number.len();
+        let rest = match digits {
+            0 => text.strip_prefix(['-', '+']),
+            1..=9 => after_number.strip_prefix(['.', ')']),
+            _ => None,
+        }?;
+        // The space can be in the next text where emphasis was merged or
+        // unwrapped
+        let is_marker = rest.starts_with(' ')
+            || (rest.is_empty()
+                && self
+                    .dom
+                    .next_sibling(id)
+                    .is_some_and(|next| self.dom.is_text(next)));
+        is_marker.then(|| markdown.len() - rest.len() - 1)
+    }
+
+    /// `withoutNestedLinks()`: some parsers ignore the backslashes before
+    /// brackets in the text of a link, which can also reach past the end of one
+    /// that they do not recognize.
+    fn without_nested_links(&self, id: NodeId, markdown: String) -> String {
+        if !markdown.contains("\\[") && !markdown.contains("\\]") {
+            return markdown;
+        }
+        let dom = &self.dom;
+        // One without a destination is not output as a link
+        let mut next = None;
+        let mut link = Some(id);
+        while let Some(node) = link {
+            if dom.tag_name(node) == "a" && !dom.attribute(node, "href").is_empty() {
+                break;
+            }
+            next = next.or_else(|| dom.next_sibling(node));
+            link = dom.parent(node);
+        }
+        if link.is_none() && !self.delimiters.contains(']') {
+            return markdown;
+        }
+        // What comes next could start with a `(`, unless that is the end of
+        // the link or other text
+        let might_end_before_url = link.is_none()
+            || next.is_some_and(|next| !(dom.is_text(next) && starts_with_text(&dom.value(next))));
+        let might_be_link = markdown.contains("\\](")
+            || markdown.contains("!\\[")
+            || (markdown.ends_with("\\]") && might_end_before_url)
+            || (markdown.starts_with("\\[")
+                && preceding_markdown::end_of_inline_content(dom, id).last() == Some(b'!'));
+        // The same parsers find the end of the link by pairing up brackets, so
+        // either all of them are encoded or none
+        if !might_be_link && (link.is_none() || !link_syntax::has_unpaired_brackets(&markdown)) {
+            return markdown;
+        }
+        markdown.replace("\\[", "&#91;").replace("\\]", "&#93;")
+    }
+
+    /// `withoutLinkDefinition()`: with the `[` of a link at the start of a
+    /// line, some parsers would take that line for where links with a label
+    /// go, and leave it out.
+    fn without_link_definition(&self, id: NodeId, markdown: String, is_inside_a: bool) -> String {
+        if !markdown.contains(':') || !(self.delimiters.contains('[') || is_inside_a) {
+            return markdown;
+        }
+        let end = preceding_markdown::end_of_inline_content(&self.dom, id);
+        let follows_bracket = end.last() == Some(b']');
+        let follows_space = end.last() == Some(b' ') && end.second_last() == Some(b']');
+        let mut out = String::with_capacity(markdown.len());
+        for (at, c) in markdown.char_indices() {
+            let before = &markdown[..at];
+            let label = before.strip_suffix(' ').unwrap_or(before);
+            let is_definition = c == ':'
+                && (label.ends_with("\\]")
+                    || (follows_bracket && label.is_empty())
+                    || (follows_space && before.is_empty()));
+            if is_definition {
+                out.push_str("&#58;");
+            } else {
+                out.push(c);
+            }
+        }
+        out
     }
 
     /// Where a `#` which would make a heading is, if there is one.
@@ -155,7 +266,7 @@ impl Engine<'_> {
 
     /// Whether the text could end up at the start of a line, after another
     /// line of the same paragraph.
-    fn might_start_line(&self, id: NodeId) -> bool {
+    fn text_might_start_line(&self, id: NodeId) -> bool {
         // Paragraphs escape each of their lines
         if self.dom.is_descendant_of(id, &["p"]) {
             return false;
@@ -173,11 +284,58 @@ impl Engine<'_> {
         preceding_markdown::ends_in_newline(&self.dom, id, boundaries)
     }
 
-    /// Whether the text starts a line of a list item other than its first,
-    /// with no other block in between.
-    fn is_after_break_in_list_item(&self, id: NodeId) -> bool {
-        self.parent_block(id) == Some("li")
-            && preceding_markdown::ends_in_newline(&self.dom, id, &["li"])
+    /// Whether the text starts a line of the body, or one of a list item or
+    /// blockquote other than its first, with no other block in between.
+    fn starts_line_outside_of_paragraph(&self, id: NodeId, markdown: &str) -> bool {
+        let dom = &self.dom;
+        let mut is_in_link = false;
+        let mut around = Vec::new();
+        for ancestor in dom.ancestors(id) {
+            let tag = dom.tag_name(ancestor);
+            if !raw_html::is_block_tag(tag) {
+                is_in_link |= tag == "a" && !dom.attribute(ancestor, "href").is_empty();
+                if !self.is_stripped_inline_tag(tag) {
+                    around.push(tag);
+                }
+                continue;
+            }
+            return match tag {
+                // Links take care of their own lines. With another tag or
+                // delimiter before the text, it is not what starts the line.
+                // Four spaces could make a code block out of it, where a
+                // backslash would show.
+                "body" => {
+                    let spaces = if markdown.starts_with(' ') { 3 } else { 4 };
+                    !is_in_link
+                        && (preceding_markdown::ends_in_newline(dom, id, &around)
+                            || self.starts_document(id, &around))
+                        && !preceding_markdown::ends_in_spaces(dom, id, spaces, &around)
+                }
+                "blockquote" | "li" => preceding_markdown::ends_in_newline(dom, id, &[tag]),
+                _ => false,
+            };
+        }
+        false
+    }
+
+    /// Whether nothing but whitespace has been output before the text. libxml
+    /// mostly puts it in a <p> there. Something is output for the tags
+    /// `around` it before their contents.
+    fn starts_document(&self, id: NodeId, around: &[&str]) -> bool {
+        let mut siblings = 0;
+        iter::once(id).chain(self.dom.ancestors(id)).all(|node| {
+            !around.contains(&self.dom.tag_name(node))
+                && !preceding_markdown::has_content(&self.dom, node, &mut siblings)
+        })
+    }
+
+    /// Whether nothing is output for an inline tag itself, only for what is in
+    /// it.
+    fn is_stripped_inline_tag(&self, tag: &str) -> bool {
+        if tag == "a" {
+            return self.config.truthy("strip_placeholder_links");
+        }
+        self.config.truthy("strip_tags") && !self.emphasis_tags().contains(&tag)
     }
 
     fn starts_item_or_quote(&self, id: NodeId) -> bool {
@@ -207,11 +365,19 @@ impl Engine<'_> {
     }
 
     fn is_own_line_after_break(&self, element: ElementRef) -> bool {
-        element
-            .previous
-            .is_some_and(|previous| self.dom.tag_name(previous) == "br")
+        // Only whitespace might be between the two where emphasis was merged or
+        // unwrapped
+        element.previous.is_some_and(|previous| {
+            self.dom.tag_name(previous) == "br"
+                || (self.dom.is_text(previous)
+                    && preceding_markdown::end_of_siblings(&self.dom, element.id, &mut 0)
+                        .is_after_line_break())
+        })
+        // The rest of the line can be in other text where emphasis was merged
+        // or unwrapped
             && self.dom.next_sibling(element.id).is_none_or(|next| {
-                self.dom.is_block(next) || matches!(self.dom.tag_name(next), "br" | "pre" | "table")
+                self.dom.is_block(next)
+                    || matches!(self.dom.tag_name(next), "#text" | "br" | "pre" | "table")
             })
     }
 }
@@ -236,6 +402,67 @@ fn is_raw_html_block(parent: Option<&str>) -> bool {
                     | "p"
             )
     })
+}
+
+/// `~^\s*+[^\s\p{C}\p{Z}(]~u`.
+static STARTS_WITH_TEXT: LazyLock<Result<Pcre, PcreError>> =
+    LazyLock::new(|| Pcre::new(br"~^\s*+[^\s\p{C}\p{Z}(]~u"));
+
+fn starts_with_text(value: &str) -> bool {
+    STARTS_WITH_TEXT
+        .as_ref()
+        .ok()
+        .and_then(|text| text.is_match(value.as_bytes()).ok())
+        .unwrap_or_default()
+}
+
+/// A word which a parser might make a link of: a URL or an email address.
+static LINK: LazyLock<Result<Pcre, PcreError>> = LazyLock::new(|| {
+    Pcre::new(br"~(?:https?|ftp)://|www\.|[\p{L}\p{N}.+_-]@[\p{L}\p{N}_-]++\.~iu")
+});
+
+/// `escapeCharacters()` outside of a link. A backslash would break up a URL or
+/// email address where the parser makes a link of it. An underscore between
+/// letters is not emphasis in CommonMark, but it is still escaped in other
+/// words for parsers where it can be.
+fn escape_words(text: &str) -> Result<String, Thrown> {
+    if !text.contains('_') {
+        return Ok(escape_with_backslashes(text));
+    }
+    let mut out = String::with_capacity(text.len());
+    for word in text.split_inclusive(is_space) {
+        let is_link = word.contains('_')
+            && pattern(&LINK)?
+                .is_match(word.trim_end_matches(is_space).as_bytes())
+                .map_err(|e| Thrown::new("LogicException", e.0, 0))?;
+        if !is_link {
+            out.push_str(&escape_with_backslashes(word));
+            continue;
+        }
+        let mut rest = word;
+        let mut previous = None;
+        while let Some(c) = rest.chars().next() {
+            if c == '_' {
+                let after = rest.trim_start_matches('_');
+                let run = &rest[..rest.len() - after.len()];
+                let is_inside_word = is_word(previous)? && is_word(after.chars().next())?;
+                out.push_str(&if is_inside_word {
+                    run.to_owned()
+                } else {
+                    "\\_".repeat(run.len())
+                });
+                rest = after;
+            } else {
+                if matches!(c, '*' | '[' | ']' | '|' | '\\') {
+                    out.push('\\');
+                }
+                out.push(c);
+                rest = &rest[c.len_utf8()..];
+            }
+            previous = Some(c);
+        }
+    }
+    Ok(out)
 }
 
 fn escape_with_backslashes(text: &str) -> String {
@@ -287,6 +514,35 @@ fn delimiter_row_start(markdown: &str) -> Option<usize> {
 fn is_underline(text: &str) -> bool {
     let run = text.trim_end_matches(is_space);
     !run.is_empty() && ['=', '-'].iter().any(|&c| run.chars().all(|r| r == c))
+}
+
+/// A tilde, or a URL with any like in `/~user`, which escaping would break up.
+static TILDE_OR_URL: LazyLock<Result<Pcre, PcreError>> = LazyLock::new(|| {
+    Pcre::new(
+        br"~(?<![^\s(])(?:https?://|www\.)[a-z0-9-][^\s\~]*+(?:(?<=/)\~(?=[\p{L}\p{N}])[^\s\~]*+)*+|\~~iu",
+    )
+});
+
+/// Escapes every tilde which could start a deletion, which is any in a link,
+/// or outside of a URL.
+fn escape_deletions(markdown: &str, is_inside_a: bool, escape: &[u8]) -> Result<String, Thrown> {
+    if !markdown.contains('~') {
+        return Ok(markdown.to_owned());
+    }
+    let escaped = (!is_inside_a)
+        .then(|| {
+            pattern(&TILDE_OR_URL).map(|tilde| {
+                tilde.replace_callback(markdown.as_bytes(), |groups| match groups[0] {
+                    Some(b"~") => escape.to_vec(),
+                    url => url.unwrap_or_default().to_vec(),
+                })
+            })
+        })
+        .transpose()?
+        .and_then(Result::ok)
+        .and_then(|escaped| String::from_utf8(escaped).ok());
+    // A very long URL can run out of the limit for matching it
+    Ok(escaped.unwrap_or_else(|| markdown.replace('~', &String::from_utf8_lossy(escape))))
 }
 
 /// Replaces the tildes which could start a code block, which any `~~~` inside
