@@ -3,10 +3,11 @@ name = "php2rs-thephpleague-html-to-markdown"
 # This crate's own version, then the version of league/html-to-markdown it ports.
 version = "0.1.0+5.2.8"
 edition = "2024"
+rust-version = "1.100"
 license = "MIT"
 # Not published before the owner's decision.
 publish = false
-description = "Unofficial Rust port of league/html-to-markdown: HTML to Markdown, with the behaviour of the PHP package"
+description = "Unofficial Rust port of league/html-to-markdown: HTML to Markdown, as a library and a command. Part of https://php2rust.io. Source: https://github.com/php2rust/thephpleague--html-to-markdown-rs. Original: https://github.com/thephpleague/html-to-markdown"
 repository = "https://github.com/php2rust/thephpleague--html-to-markdown-rs"
 homepage = "https://www.php2rust.io/"
 readme = "README.md"

@@ -1,4 +1,23 @@
-//! Port of league/html-to-markdown 5.2.8 (`League\HTMLToMarkdown`).
+//! An unofficial Rust port of
+//! [league/html-to-markdown](https://github.com/thephpleague/html-to-markdown)
+//! 5.2.8: HTML to Markdown, as a library and a command.
+//!
+//! ```
+//! use php2rs_compatibility_tools::value::{PhpArray, Value};
+//! use php2rs_thephpleague_html_to_markdown::HtmlConverter;
+//!
+//! let mut options = PhpArray::new();
+//! options.insert("header_style", Value::from("atx"));
+//!
+//! let mut converter = HtmlConverter::new(&options);
+//! let markdown = converter.convert(b"<h1>Title</h1><p>Some <em>text</em></p>")?;
+//! assert_eq!(markdown, b"# Title\n\nSome *text*");
+//! # Ok::<(), php2rs_compatibility_tools::value::Thrown>(())
+//! ```
+//!
+//! The [list of differences from PHP][differences] is in the repository.
+//!
+//! [differences]: https://github.com/php2rust/thephpleague--html-to-markdown-rs/blob/main/docs/differences.md
 //!
 //! `HtmlConverter`, its `Configuration`, `Element` and the converters of
 //! the default environment, plus `TableConverter` (what twig/markdown-extra's
